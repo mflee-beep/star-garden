@@ -67,7 +67,7 @@ const BondFx = (() => {
     const lite = S.lite ? .5 : 1, N = n => Math.max(1, Math.round(n * lite));
     /* ---------- 点一下跳过 ----------
        不会跳过结算：只是把剩下的演出一口气放完，盖一层白光。第一次看这一组时不能跳 */
-    let layer = null, turbo = 0, reel = null, films = {}, gone = 0; const own1 = () => Math.max(.95, o.speed());   // 一倍速时演出也不拖
+    let layer = null, turbo = 0, reel = null, films = {}, gone = 0; const own1 = () => o.speed();   // 和大招同一个速度，跟着玩家选的三档走（2026-12-28 用户要求：原来调快了，看不清）
     function tap(can, fn) { const n = el('<div class="bx-tap"></div>'); n.onclick = () => { if (!can || turbo || o.over() || K.speed === 0) return; if (reel) { reel.cut = 1; return; } fn(); };   /* 过场动画里点一下只跳动画，后面出招照样看 */ const h = $r('.hud'); h ? h.before(n) : root().appendChild(n); return () => n.remove(); }
     // 网页上的字跟着战斗一起停：暂停时动画停住
     S.on.bondfx = () => { if (layer) layer.classList.toggle('bx-stop', K.speed === 0); };
@@ -123,7 +123,7 @@ const BondFx = (() => {
       wait(.2 + n * .1).then(() => { flash('#ffffff', .55, .22); });
       const z = App.z, t = text(`<div class="bx ${n > 2 ? 'bx3' : 'bx2'}" style="--a:${F.c[1]};--b:${F.c[3]}">${M.map((u, i) => `<q class="bx-q bx-q${i}" style="left:${(PL[i].x + (n > 2 ? 0 : i ? 40 : -40)) * z}px;--w:${(n > 2 ? W / 3 - 70 : W / 2 - 170) * z}px;--dl:${.32 + i * .16}s"><small>${u.n}</small>${d.cry[i]}</q>`).join('')}<div class="bx-n"><small>羁绊合击</small><b>${[...d.n].map((x, i) => `<i style="--i:${i}">${x}</i>`).join('')}</b></div></div>`);
       await wait(.62); Snd.play('hit_ult', { vol: .75, rate: 1.05 }); S.stop(.05); S.shake(26); own('q_flare', W / 2, cy + 40, 1500, .5, { c: F.c[1], k: 1, z: 4, from: .3 }); ring(W / 2, cy + 40, 900, F.c, { z: 4 }); bits(W / 2, cy + 40, 26, 900, F, { zo: 4, z: 1.2, w: 200, h: 60 });
-      await wait(.74);
+      await wait(n > 2 ? 1.6 : 1.3);   // 立绘多停一会儿，每人那句话都看得完
       // 拼板向两边劈开，露出战场
       return () => { Snd.play('ult_go', { vol: .8 }); t.classList.add('bx-out'); setTimeout(() => { if (layer === t) wipe(); else t.remove(); }, 260); flash(F.c[0], .62, .2); Q.forEach(q => K.tween(q, { o: 1 }, .24, E.in2)); wait(.3).then(() => { ps.forEach(p => { if (p) p.l = 0; }); free(); }); };
     }
@@ -211,7 +211,7 @@ const BondFx = (() => {
       if (!foes.length && e.foe) x.T = live().filter(a => a.u.side && !a.dying);
       const fast = () => { turbo = 1; K.speed = 16; wipe(); add({ cell: 'solid', x: App.W / 2, y: 540, l: 12, s0: 4800, s1: 4800, c: '#ffffff', k: 0, a: .92, z: 4, fin: .06, fout: .8 }); }, off = tap(can, fast); let cut = null;
       if (can && !o.quit()) { const n = el('<i class="bx-skip">点一下跳过</i>'); nums().appendChild(n); setTimeout(() => n.remove(), 1800); }
-      if (K.speed !== 0 && !o.quit()) K.speed = big ? [1.32, 1.6, 2.2][Save.d.spd] || 1.32 : own1(); await Promise.all(L.map(a => a.back)); L.forEach(a => { a.hx = 0; });
+      if (K.speed !== 0 && !o.quit()) K.speed = own1(); await Promise.all(L.map(a => a.back)); L.forEach(a => { a.hx = 0; });
       try { if (big) await window.BondVow.play({ ...x, e, F, api: o, t: tools, fast: () => turbo }); else { if (hasFilm(d)) { await lead(L, F); cut = await film(d) ? () => { } : null; } if (o.over()) return; if (!cut) cut = await intro(d, e.M, F); if (o.over()) return; cut(); await wait(.12); await Promise.race([(ACT[F.act] || ACT.storm)(x, F).catch(err => console.error('合击演出出错', d.id, err)), wait(7)]); } }
       catch (err) { console.error('合击演出出错', d.id, err); }
       if (o.over()) return; off(); wipe(); free();
