@@ -1,4 +1,4 @@
-/* 角色图鉴、角色详情和升级、编队、关卡进度。选择关卡的页面在 map.js */
+/* 角色详情和升级、怪物详情、队伍页、关卡进度。图鉴在 codex.js，选择关卡的页面在 map.js */
 const ORDER = () => { const d = Save.d; return Object.keys(G.HERO).sort((a, b) => G.RAR[G.HERO[b].r].lv - G.RAR[G.HERO[a].r].lv || (d.own[b] ? 1 : 0) - (d.own[a] ? 1 : 0) || Grow.lv(d, b) - Grow.lv(d, a)); };
 const fmt = n => n >= 1e5 ? (n / 1e4).toFixed(1).replace(/\.0$/, '') + ' 万' : String(n);
 /* ---------- 详情页：整屏铺开角色的专属场景，立绘从卡框里探出来，右边是按卡色变化的信息面板 ---------- */
@@ -28,25 +28,26 @@ const DV = {
   },
   head: (o, right) => `<header><i class="d-el">${G.EL[o.el].n}</i><div class="d-nm"><small>${o.tt || ''}</small><h3 ${Pack.url('n_' + o.id) ? `class="im" style="--n:url('${Pack.url('n_' + o.id)}')"` : ''}><span>${o.n}</span></h3></div><div class="d-rt">${right}</div></header><p class="tg">${o.tag || ''}</p>`,
 };
-async function Detail(id, after) {
-  const tok = ++DV._tok;
+/* 角色详情。after 是改过东西以后关掉时要做的事；o.codex 是从图鉴里打开的：只看立绘、数值和技能，不能养成 */
+async function Detail(id, after, o = {}) {
+  const tok = ++DV._tok, cx = !!o.codex;
   await Promise.all([heroArt(id), ...['panels', 'names'].map(p => Pack.load(p).catch(() => { }))]);
   if (tok !== DV._tok) return;
-  const h0 = G.HERO[id], d = Save.d, raw = App.cur === 'roster' && App.scr.roster.seq ? App.scr.roster.seq() : ORDER(), list = raw.includes(id) ? raw : ORDER();
+  const h0 = G.HERO[id], d = Save.d, pg = App.scr[App.cur], raw = pg && pg.seq ? pg.seq() : [], list = raw.includes(id) ? raw : cx || !d.own[id] ? ORDER() : ORDER().filter(k => d.own[k]);   // 上一个、下一个：队伍页只在已拥有的里面换，图鉴里换全部
   const m = await DV.open({ id, r: h0.r, el: h0.el, n: h0.n, src: Pack.url('p_' + id) || Pack.url('c_' + id), h: h0, next: 1, dim: !d.own[id] }, tok);
   if (!m) return;
   const root = $('.dt', m), inf = $('.inf', m), bgBox = $('.d-bg', root), picBox = $('.pic', root), nxt = $('.nx-next', root), prv = $('.nx-prev', root);
   let cur = id, step = 0, used = 0, closed = 0;
   Bag.need().then(() => { if (!closed && m.isConnected && inf.dataset.tab === 'gear') paint(cur); });
   const paint = hid => {
-    const h = G.HERO[hid], o = G.ROLE[h.role], own = d.own[hid] || 0, star = own || 1, lv = own ? Grow.lv(d, hid) : 1, s0 = Core.stat(hid, star, lv), gr = Gear.of(d, hid), s = { atk: Math.round(s0.atk * (1 + gr.atk)), hp: Math.round(s0.hp * (1 + gr.hp)), spd: s0.spd }, g = Grow.mul(lv) * 1.15, mx = { atk: 270 * g, hp: 3000 * g, spd: 130 }, K = [h.a, ...h.sk], up = k => s[k] > s0[k] ? `<q class="gr-up">+${s[k] - s0[k]}</q>` : '', tab = own ? DV.tab : 'skill', dot = { gear: Gear.hint(d, hid), up: own && (Grow.can(d, hid) || Grow.most(d, hid) > 0) }; inf.dataset.tab = tab; const TB = [['gear', '装备'], ['up', '突破'], ['skill', '技能']];
+    const h = G.HERO[hid], o = G.ROLE[h.role], own = d.own[hid] || 0, star = own || 1, lv = own ? Grow.lv(d, hid) : 1, s0 = Core.stat(hid, star, lv), gr = Gear.of(d, hid), s = { atk: Math.round(s0.atk * (1 + gr.atk)), hp: Math.round(s0.hp * (1 + gr.hp)), spd: s0.spd }, g = Grow.mul(lv) * 1.15, mx = { atk: 270 * g, hp: 3000 * g, spd: 130 }, K = [h.a, ...h.sk], up = k => s[k] > s0[k] ? `<q class="gr-up">+${s[k] - s0[k]}</q>` : '', tab = own && !cx ? DV.tab : 'skill', on = d.team.includes(hid), dot = { gear: Gear.hint(d, hid), up: own && (Grow.can(d, hid) || Grow.most(d, hid) > 0) }; inf.dataset.tab = tab; const TB = [['gear', '装备'], ['up', '突破'], ['skill', '技能']];
     inf.innerHTML = DV.head({ id: hid, el: h.el, n: h.n, tt: h.tt, tag: h.tag }, `<span class="rl">${ic(h.role)}${o.n}型</span>${own ? stars(own) : '<em class="no">未获得</em>'}`) +
-      `<div class="bars">${DV.stat('atk', 'atk', '攻击' + up('atk'), s.atk, s.atk / mx.atk * 100)}${DV.stat('hp', 'hp', '生命' + up('hp'), s.hp, s.hp / mx.hp * 100)}${DV.stat('spd', 'spd', '速度', s.spd, s.spd / mx.spd * 100)}</div>${window.BondUI ? BondUI.row(hid) : ''}
-      <nav class="gr-tb">${TB.map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'gr-sel' : ''}" ${own || k === 'skill' ? '' : 'disabled'}>${n}${dot[k] ? '<u class="gr-dot"></u>' : ''}${own || k === 'skill' ? '' : '<small>获得后开放</small>'}</button>`).join('')}</nav>` + (tab === 'gear' ? Bag.tabGear(hid) : tab === 'up' ? Bag.tabBreak(hid) : `<p class="ro">${h.ro || o.d}。</p>
+      `<div class="bars">${DV.stat('atk', 'atk', '攻击' + up('atk'), s.atk, s.atk / mx.atk * 100)}${DV.stat('hp', 'hp', '生命' + up('hp'), s.hp, s.hp / mx.hp * 100)}${DV.stat('spd', 'spd', '速度', s.spd, s.spd / mx.spd * 100)}</div>${BondUI.row(hid, own && !cx ? `<button class="btn ${on ? 'w' : ''} sq-go" data-sq>${on ? '下场' : '上场'}</button>` : '')}
+      ${cx ? '' : `<nav class="gr-tb">${TB.map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'gr-sel' : ''}" ${own || k === 'skill' ? '' : 'disabled'}>${n}${dot[k] ? '<u class="gr-dot"></u>' : ''}${own || k === 'skill' ? '' : '<small>获得后开放</small>'}</button>`).join('')}</nav>`}` + (tab === 'gear' ? Bag.tabGear(hid) : tab === 'up' ? Bag.tabBreak(hid) : `<p class="ro">${h.ro || o.d}。</p>
       <ul class="n${K.length + (h.pas ? 2 : 1)}">${DV.skill(h.a, h.a.heal ? '普通治疗' : h.a.t === 'ace' ? '普通辅助' : '普通攻击', s.atk, 'nor')}${h.sk.map(x => DV.skill(x, `冷却 ${x.cd} 回合`, s.atk, 'act')).join('')}${h.pas ? DV.skill(h.pas, '被动', s.atk, 'pas', pasDesc(h.pas, s.atk)) : ''}${DV.skill(h.ult, '大招 · 能量满时可放', s.atk, 'ult')}</ul>`);
-    if (window.BondUI) BondUI.wire(inf); const again = () => { const y = inf.scrollTop; paint(hid); inf.scrollTop = y; inf.classList.add('still'); }; $$('[data-tab]', inf).forEach(b => b.onclick = () => { if (DV.tab === b.dataset.tab && tab === DV.tab) return; Snd.play('click'); DV.tab = b.dataset.tab; again(); inf.scrollTop = 0; DV.fit(inf); });
+    BondUI.wire(inf); const again = () => { const y = inf.scrollTop; paint(hid); inf.scrollTop = y; inf.classList.add('still'); }; const sq = $('[data-sq]', inf); if (sq) sq.onclick = () => App.scr.team.go(hid, () => { used = 1; App.toast(d.team.includes(hid) ? `${h.n}上场了` : `${h.n}下场了`); again(); }); $$('[data-tab]', inf).forEach(b => b.onclick = () => { if (DV.tab === b.dataset.tab && tab === DV.tab) return; Snd.play('click'); DV.tab = b.dataset.tab; again(); inf.scrollTop = 0; DV.fit(inf); });
     $$('.gr-sl [data-p]', inf).forEach(b => b.onclick = () => Bag.pick(hid, +b.dataset.p, () => { used = 1; again(); }));
-    const au = $('[data-auto]', inf), bg = $('[data-bag]', inf), bk = $('[data-brk]', inf); if (au) au.onclick = () => { if (Gear.auto(d, hid)) { used = 1; Save.put(); Snd.play('buff', { vol: .8 }); again(); } }; if (bg) bg.onclick = () => { Snd.play('click'); m.close(); App.scr.roster.start = 'bag'; App.go('roster'); };
+    const au = $('[data-auto]', inf), bg = $('[data-bag]', inf), bk = $('[data-brk]', inf); if (au) au.onclick = () => { if (Gear.auto(d, hid)) { used = 1; Save.put(); Snd.play('buff', { vol: .8 }); again(); } }; if (bg) bg.onclick = () => { Snd.play('click'); m.close(); if (App.cur === 'team') App.scr.team.show('bag'); else App.go('team', { tab: 'bag' }); };
     if (bk) bk.onclick = () => { if (!Grow.through(d, hid)) return; used = 1; Save.put(); Snd.play('g_gold'); App.toast(`${h.n}突破成功，等级上限 ${Grow.cap(d, hid)}`); again(); const b = $('.gr-br', inf); if (b) b.classList.add('gr-pop'); };
     $$('[data-u]', inf).forEach(b => b.onclick = () => { const r = Grow.raise(d, hid, +b.dataset.u); if (!r) { Snd.play('deny'); return; } used = 1; Save.put(); Snd.play('buff', { vol: .8 }); const y = inf.scrollTop; paint(hid); inf.scrollTop = y; inf.classList.add('still'); $('.lvb', inf).classList.add('pop'); });
   };
@@ -99,81 +100,85 @@ async function FoeDetail(id) {
   if (!m) return;
   $('.inf', m).innerHTML = DV.head({ id, el: f.el, n: f.n, tt: f.cls, tag: f.tt }, `<span class="rl">${G.RAR[f.r].n}</span>`) + `<div class="bars">${DV.stat('hp', 'hp', '生命', f.hp, f.hp / mx.hp * 100)}${DV.stat('atk', 'atk', '攻击', f.atk, f.atk / mx.atk * 100)}${DV.stat('spd', 'spd', '速度', f.spd, f.spd / mx.spd * 100)}</div><p class="ro">${weak.length ? '怕 ' + weak.map(e => elm(e)).join('') : '没有克制它的属性'}${at.length ? '　出没：' + at.join('、') : ''}</p>${f.boss ? `<div class="d-bos">${bossDesc(f).map(([n, d]) => `<p><b>${n}</b>${d}</p>`).join('')}</div>` : ''}<ul class="n${f.sk.length + 1}">${DV.skill(f.a, '普通攻击', f.atk, 'nor')}${f.sk.map(x => DV.skill(x, x.x2 ? '每回合第二次行动' : `冷却 ${x.cd} 回合${x.ult ? ' · 大招' : ''}`, f.atk, 'act')).join('')}</ul>`; DV.fit($('.inf', m));
 }
-App.scr.roster = {
-  need: ['cast', 'cast2'],
-  enter(r) {
-    const EN = { red: 0, gold: 1, purple: 2, blue: 3 };
-    r.innerHTML = topbar('角色') + `<div class="seg"><button class="on">角色</button><button>装备</button><button>怪物</button></div><div class="tabs fl-bar">
-      <button class="fl-b on" data-m="own">拥有</button>
-      <button class="fl-b" data-m="all">全部</button>
-      ${Sift.html()}
-    </div><div class="grid"></div><div class="gr-pg" hidden></div>`;
-    wire(r); Stage.clear(); Clock_reset(); Stage.setBg('bg_home', .4); Fx.ambient('petals');
-    let foe = 0, mode = 'own'; const q = Sift.none(), sift = Sift.bind($('.fl-bar', r), q, () => { mode = 'all'; draw(); }); this._off = sift.off;
-    const g = $('.grid', r), bOwn = $('[data-m=own]', r), bAll = $('[data-m=all]', r);
-    const hc = i => { const h = G.HERO[i], n = Save.d.own[i] || 0; return bigcard({ id: i, r: h.r, img: Pack.url('f_' + i), pic: 1, n: h.n, el: G.EL[h.el].n, role: G.ROLE[h.role].n, tt: h.tt || '', mini: Pack.url('u_' + (h.un || i)), cls: n ? '' : 'lock', x: n ? `<u>Lv ${Grow.lv(Save.d, i)}</u>${stars(n)}` : '<u>未获得</u>' }); }, fc = i => { const f = G.FOE[i]; return bigcard({ id: i, r: f.r, img: foePic(i), pic: f.pic && Pack.get('m_' + i), n: f.n, el: G.EL[f.el].n, role: f.cls, tt: f.tt, mini: f.pic && Pack.get('m_' + i) ? Pack.url('e_' + f.img) : '' }); };
-    // 供角色详情的「下一个角色」使用：选了星阶、定位或属性就只在筛选结果里换；选「拥有」则先看拥有再看未拥有
-    this.seq = () => {
-      const all = ORDER();
-      if (Sift.any(q)) return all.filter(i => Sift.ok(q, G.HERO[i]));
-      if (mode === 'own') { const d = Save.d; return [...all.filter(i => d.own[i]), ...all.filter(i => !d.own[i])]; }
-      return all;
-    };
-    const syncBar = () => {
-      bOwn.hidden = !!foe; bOwn.classList.toggle('on', !foe && mode === 'own' && !Sift.any(q)); bAll.classList.toggle('on', !Sift.any(q) && (!!foe || mode === 'all'));
-      sift.sync(Object.values(foe ? G.FOE : G.HERO), foe ? ['role'] : []);
-    };
-    const draw = keep => {
-      const y = g.scrollTop; syncBar();
-      const L = foe
-        ? Object.keys(G.FOE).sort((a, b) => EN[G.FOE[a].r] - EN[G.FOE[b].r]).filter(i => Sift.ok(q, G.FOE[i]))
-        : (Sift.any(q) ? ORDER().filter(i => Sift.ok(q, G.HERO[i])) : mode === 'own' ? ORDER().filter(i => Save.d.own[i]) : ORDER());
-      g.innerHTML = L.length ? L.map(foe ? fc : hc).join('') : `<p class="fl-nil">${foe ? '没有符合的怪物' : '没有符合的角色'}</p>`;
-      $$('.card', g).forEach(c => c.onclick = () => { Snd.play('click'); foe ? FoeDetail(c.dataset.id) : Detail(c.dataset.id, () => draw(1)); });
-      g.scrollTop = keep ? y : 0;
-    };
-    bOwn.onclick = () => { Snd.play('click'); mode = 'own'; sift.clear(); draw(); };
-    bAll.onclick = () => { Snd.play('click'); mode = 'all'; sift.clear(); draw(); };
-    draw();
-    let at = 0; const seg = $$('.seg button', r); seg.forEach((b, i) => b.onclick = async () => { if (at === i) return; Snd.play('click'); const pg = $('.gr-pg', r); at = i; if (i === 1) { seg.forEach((x, j) => x.classList.toggle('on', j === 1)); g.hidden = $('.fl-bar', r).hidden = true; pg.hidden = false; $('.top h2', r).textContent = '装备'; r.classList.remove('foes'); Bag.page(pg); return; } pg.hidden = true; pg.innerHTML = ''; g.hidden = $('.fl-bar', r).hidden = false; i = i ? 1 : 0; if (i) await Promise.all(['battle', 'foes2', ...Object.keys(G.FOE).map(k => 'm_' + k)].map(p => Pack.load(p).catch(() => { }))); foe = i; sift.clear(); mode = i ? 'all' : 'own'; if (at !== (i ? 2 : 0)) return; seg.forEach((x, j) => x.classList.toggle('on', j === at)); r.classList.toggle('foes', !!i); $('.top h2', r).textContent = i ? '怪物图鉴' : '角色'; draw(); }); if (this.start === 'bag') { this.start = ''; seg[1].click(); }
-  }, leave() { if (this._off) this._off(); this._off = this.seq = null; },
-};
-/* 编队：上面是上场的五人，下面是全部已有角色，可以按星阶、定位、属性筛选，和角色页用同一套下拉（js/filter.js），上下滚动 */
+/* 队伍页：上面是上场的五个位置，下面是全部已有角色，标签换到「装备背包」看装备。样式在 css/squad.css，类名以 sq- 开头。
+   整页是一个上下滑的盒子 .sq-pg：五个位置跟着内容滑走，滑过去以后顶上换成一排小头像 .sq-mini，羁绊和筛选那一行一直贴在它下面。
+   上场有三种办法：点卡片角上的「＋」、按住卡片拖到上面、在详情里点「上场」。手指要先按住不动一会儿才算拖，直接划就是上下滑，两样不会混 */
 App.scr.team = {
   need: ['cast', 'cast2'],
   enter(r, o) {
-    this.back = o.back || 'home'; this.pick = null;
-    r.innerHTML = topbar('编队', this.back) + `<div class="seats"></div><div class="hint"></div><div class="tl"><button class="btn w" data-a>一键最强</button><button class="btn w" data-e>一键穿戴</button><button class="btn" data-g>去出战</button></div>
-      <section class="lib"><header><b>全部角色</b><small></small><nav class="fl-bar"><button class="fl-b on" data-m="all">全部</button>${Sift.html()}</nav></header><div class="bag"></div></section>`;
-    wire(r); this.r = r; Stage.clear(); Clock_reset(); Stage.setBg('bg_home', .4); Fx.ambient('petals');
-    $('[data-a]', r).onclick = () => { Snd.play('buff', { vol: .6 }); this.pick = null; Save.d.team = Core.best(Save.d); Save.put(); this.draw(); }; $('[data-g]', r).onclick = () => App.go('map'); $('[data-e]', r).onclick = () => { const n = Gear.team(Save.d); if (n) { Save.put(); Snd.play('buff', { vol: .8 }); App.toast(`给 ${n} 名队员换上了更好的装备`); this.draw(); } else { Snd.play('click'); App.toast(Gear.list(Save.d).length ? '全队已经穿着最合适的装备' : '还没有装备，打关卡有几率掉落'); } };
-    const sift = Sift.bind($('.fl-bar', r), this.q = Sift.none(), () => this.list(1)); this._off = sift.off; sift.sync(Object.values(G.HERO)); $('[data-m=all]', r).onclick = () => { Snd.play('click'); sift.clear(); this.list(1); }; this.grab($('.bag', r)); this.draw();
+    this.r = r; this.pick = null; this.min = 0; this.bk = this.home(o); const tab = o.tab === 'bag' || this.start === 'bag' ? 'bag' : 'hero'; this.start = '';
+    r.innerHTML = topbar('队伍') + `<div class="seg sq-tab"><button data-tab="hero">角色</button><button data-tab="bag">装备背包</button></div><div class="tl"><button class="btn w" data-a>一键最强</button><button class="btn w" data-e>一键穿戴</button><button class="btn" data-g>出战</button></div>
+      <div class="sq-pg"><section class="sq-top"><div class="sq-ps"><small>队伍战力</small><b></b></div><div class="sq-seats"></div><div class="sq-hint"></div></section>
+      <section class="sq-lib"><header class="sq-hd fl-row"><b>我的角色</b><small></small><nav class="fl-bar"><button class="fl-b on" data-m="all">全部</button>${Sift.html()}</nav></header><div class="sq-bag"></div></section></div><div class="sq-mini" aria-hidden="true"></div><div class="gr-pg" hidden></div>`;
+    wire(r); Stage.clear(); Clock_reset(); Stage.setBg('bg_home', .4); Fx.ambient('petals'); $('.top .back', r).onclick = () => App.go(this.bk.p, this.bk.o);
+    $('[data-a]', r).onclick = () => { Snd.play('buff', { vol: .6 }); this.pick = null; Save.d.team = Core.best(Save.d); Save.put(); this.draw(); };
+    $('[data-g]', r).onclick = () => this.bk.p === 'map' ? App.go('map', this.bk.o) : App.go('map');
+    $('[data-e]', r).onclick = () => { const n = Gear.team(Save.d); if (n) { Save.put(); Snd.play('buff', { vol: .8 }); App.toast(`给 ${n} 名队员换上了更好的装备`); this.draw(); if (this.tab === 'bag') Bag.page($('.gr-pg', r)); } else { Snd.play('click'); App.toast(Gear.list(Save.d).length ? '全队已经穿着最合适的装备' : '还没有装备，打关卡有几率掉落'); } };
+    const sift = Sift.bind($('.fl-bar', r), this.q = Sift.none(), () => this.list(1)), pg = $('.sq-pg', r); sift.sync(Object.values(G.HERO)); $('[data-m=all]', r).onclick = () => { Snd.play('click'); sift.clear(); this.list(1); };
+    pg.addEventListener('scroll', () => this.roll(), { passive: true }); const off = this.grab(pg); this._off = () => { sift.off(); off(); }; $$('.sq-tab button', r).forEach(b => b.onclick = () => { if (b.dataset.tab === this.tab) return; Snd.play('click'); this.show(b.dataset.tab); }); this.draw(); this.show(tab); this.fit();
   },
-  // 电脑上按住鼠标也能拖着列表走；滚轮、滚动条、手指滑动都可以用
-  grab(g) {
-    let y0 = null, s0 = 0; g.onpointerdown = e => { if (e.pointerType !== 'mouse' || e.button || e.offsetX > g.clientWidth) return; y0 = App.pt(e)[1]; s0 = g.scrollTop; };
-    g.onpointermove = e => { if (y0 == null || !(e.buttons & 1)) { y0 = null; return; } const d = App.pt(e)[1] - y0; if (Math.abs(d) > 8 && !g.hasPointerCapture(e.pointerId)) { g.setPointerCapture(e.pointerId); g.classList.add('drag'); } if (g.classList.contains('drag')) g.scrollTop = s0 - d * App.z; };
-    g.onpointerup = g.onpointercancel = () => { y0 = null; g.classList.remove('drag'); };
+  /* 返回去哪：从哪一页来就回哪一页。选关页要回到原来那张地图、那一关；刚打完一场过来换阵容，也回到那一关 */
+  home(o) {
+    const f = App.from, M = App.scr.map; if (o.back) return { p: o.back, o: {} }; if (f === 'team' && this.bk) return this.bk; if (f === 'map') return { p: 'map', o: { at: M.mem } };
+    if (f === 'fight') { const b = App.scr.fight.b, i = b ? G.STAGE.indexOf(b.S) : -1, s = G.STAGE[i]; return i < 0 ? { p: 'home', o: {} } : { p: 'map', o: { at: { tier: s.endless ? Save.d.tier : b.tier, sel: M.isle(i), no: s.no || 1, trail: !s.endless } } }; }
+    return { p: f && f !== 'gacha' && App.scr[f] ? f : 'home', o: {} };
   },
-  tap(k) {
-    const T = Save.d.team, i = T.indexOf(k);
-    if (this.pick && i >= 0 && this.pick !== k) { T[i] = this.pick; this.pick = null; Snd.play('pop'); }          // 队伍满时：先点要上场的，再点要换下的
-    else if (i >= 0) { if (T.length === 1) { App.toast('至少留一名角色'); return; } T.splice(i, 1); this.pick = null; Snd.play('draw'); }
-    else if (T.length >= 5) { this.pick = this.pick === k ? null : k; Snd.play('click'); this.draw(); return; }
-    else { T.push(k); Snd.play('pop'); }
-    Save.put(); this.draw();
+  // 换标签：角色、装备背包
+  show(t) { const r = this.r, g = $('.gr-pg', r), bag = t === 'bag'; this.tab = t; $$('.sq-tab button', r).forEach(b => b.classList.toggle('on', b.dataset.tab === t)); r.classList.toggle('sq-bagon', bag); $('.sq-pg', r).hidden = bag; g.hidden = !bag; if (bag) Bag.page(g); else { g.innerHTML = ''; this.draw(); } this.roll(); },
+  // 滑过五个位置以后，换成一排小头像
+  roll() { const r = this.r; if (!r) return; const p = $('.sq-pg', r), m = $('.sq-mini', r), v = this.tab !== 'bag' && p.scrollTop >= $('.sq-top', r).offsetHeight - m.offsetHeight - 24 * App.z ? 1 : 0; if (v === this.min) return; this.min = v; r.classList.toggle('sq-min', !!v); m.setAttribute('aria-hidden', String(!v)); },
+  // 角色详情里的上一个、下一个：只在已拥有的里面换；选了筛选条件就只在结果里换
+  seq() { return ORDER().filter(k => Save.d.own[k] && Sift.ok(this.q, G.HERO[k])); },
+  /* ---------- 上场、下场、换人 ---------- */
+  full: () => Save.d.team.length >= 5,
+  save(s) { this.pick = null; Save.put(); Snd.play(s || 'pop'); if (App.cur === 'team' && this.r) this.draw(); else if (App.cur === 'map' && App.scr.map.info) App.scr.map.info(); },
+  add(k) { const T = Save.d.team; if (T.includes(k) || this.full()) return false; T.push(k); this.save(); return true; },
+  drop(k) { const T = Save.d.team, i = T.indexOf(k); if (i < 0) return false; if (T.length === 1) { Snd.play('deny'); App.toast('至少留一名角色'); return false; } T.splice(i, 1); this.save('draw'); return true; },
+  swap(k, x) { const T = Save.d.team, i = T.indexOf(x); if (i < 0 || T.includes(k)) return false; T[i] = k; this.save(); return true; },
+  // 点「＋」：有空位就上场；队伍满了先记下来，再点上面一名队员换下
+  plus(k) { const T = Save.d.team; if (T.includes(k)) this.drop(k); else if (!this.add(k)) { this.pick = this.pick === k ? null : k; Snd.play('click'); this.draw(); } },
+  // 队伍满了，选换下谁。角色详情里用
+  who(k, done) {
+    const h = G.HERO[k], m = App.modal(`<h3>队伍满了，换下谁？</h3><div class="sq-who">${Save.d.team.map(i => `<div data-x0="${i}">${card(i)}</div>`).join('')}</div><p class="lt-tip">点一名队员，换成${h.n}</p><div class="bt"><button class="btn w" data-x>不换了</button></div>`, 'sq-wm'); $$('[data-x0]', m).forEach(b => b.onclick = () => { m.close(); if (this.swap(k, b.dataset.x0)) done(); }); return m;
+  },
+  go(k, done) { if (Save.d.team.includes(k)) { if (this.drop(k)) done(); } else if (this.add(k)) done(); else { Snd.play('click'); this.who(k, done); } },
+  /* ---------- 画面 ---------- */
+  hint() {
+    const d = Save.d, T = d.team, P = this.pick, c = k => T.filter(i => G.HERO[i].role === k).length, more = Object.keys(d.own).length > T.length, n = 5 - T.length;
+    if (P) return `队伍满了。点上面一名队员，换成<b>${G.HERO[P].n}</b>`; if (!T.some(k => { const h = G.HERO[k]; return h.pas || [h.a, ...h.sk, h.ult].some(s => s.m); })) return '队里没有能攻击敌人的角色，再选一名攻击型吧';
+    return n ? more ? `还能上 ${n} 人：点「＋」，或按住角色拖上来` : `还空着 ${n} 个位置，去招募新伙伴吧` : !c('heal') ? '队里没有恢复型角色，长时间的战斗会很吃力' : !c('def') ? '队里没有防御型角色，后排容易被打到' : Object.keys(G.ROLE).filter(c).map(k => `${G.ROLE[k].n} ${c(k)}`).join(' · ') + '，阵容均衡';
   },
   draw() {
-    const d = Save.d, T = d.team, r = this.r, P = this.pick, F = T.filter(k => G.HERO[k].row === 0), B = T.filter(k => G.HERO[k].row === 1), c = k => T.filter(i => G.HERO[i].role === k).length, more = Object.keys(d.own).length > T.length;
-    $('.seats', r).innerHTML = `<div class="ps"><small>队伍战力</small><b>${Core.team(d)}</b></div>` + [...B, ...F].map(k => `<div class="seat ${G.HERO[k].row ? 'sb' : 'sf'}">${card(k, { x: P ? '<q class="sw">换下</q>' : '' })}<small>${G.HERO[k].row ? '后排' : '前排'}</small></div>`).join('') + Array.from({ length: 5 - T.length }, () => '<button class="seat no"><span><b>＋</b>空位</span></button>').join(''); $('.seats', r).classList.toggle('swp', !!P);
-    $$('.seat.no', r).forEach(x => x.onclick = () => { if (more) { Snd.play('click'); App.toast('点下面的角色，就能上场'); } else App.go('gacha'); }); $('.hint', r).innerHTML = P ? `队伍满了。点上面一名队员，换成<b>${G.HERO[P].n}</b>；再点一次${G.HERO[P].n}取消` : !T.some(k => { const h = G.HERO[k]; return h.pas || [h.a, ...h.sk, h.ult].some(s => s.m); }) ? '队里没有能攻击敌人的角色，再选一名攻击型吧' : T.length < 5 ? (more ? `还能再选 ${5 - T.length} 人` : `还空着 ${5 - T.length} 个位置，去招募新伙伴吧`) : !c('heal') ? '队里没有恢复型角色，长时间的战斗会很吃力' : !c('def') ? '队里没有防御型角色，后排容易被打到' : Object.keys(G.ROLE).filter(c).map(k => `${G.ROLE[k].n} ${c(k)}`).join(' · ') + '，阵容均衡';
-    $$('.seat .card', r).forEach(x => x.onclick = () => this.tap(x.dataset.id)); this.list(); if (window.BondUI) BondUI.bar(r);
+    const d = Save.d, T = d.team, r = this.r, P = this.pick; if (!r || !$('.sq-seats', r)) return; const L = [...T.filter(k => G.HERO[k].row === 1), ...T.filter(k => G.HERO[k].row === 0)], more = Object.keys(d.own).length > T.length, pw = Core.team(d), h = this.hint();
+    $('.sq-ps b', r).textContent = pw; $('.sq-hint', r).innerHTML = h; $('.sq-seats', r).innerHTML = L.map(k => `<div class="sq-seat ${G.HERO[k].row ? '' : 'sq-f'}" data-s="${k}">${card(k, { x: P ? '<q class="sw">换下</q>' : `<button class="sq-ad sq-rm" data-id="${k}" aria-label="${G.HERO[k].n}下场"></button>` })}<small>${G.HERO[k].row ? '后排' : '前排'}</small></div>`).join('') + '<button class="sq-seat sq-no" data-s="" aria-label="空位"><span><b>＋</b>空位</span></button>'.repeat(5 - T.length);
+    $('.sq-mini', r).innerHTML = `<span class="sq-mp"><small>战力</small><b>${pw}</b></span><div>${L.map(k => `<button class="sq-av r-${G.HERO[k].r}" data-s="${k}" aria-label="${G.HERO[k].n}"><img src="${Pack.url('f_' + k)}" alt="" draggable="false"><i>${Grow.lv(d, k)}</i></button>`).join('')}${'<button class="sq-av sq-no" data-s="" aria-label="空位">＋</button>'.repeat(5 - T.length)}</div><p>${P ? `点一名队员，换成<b>${G.HERO[P].n}</b>` : T.length < 5 ? `上场 ${T.length} / 5` : '按住角色，拖到头像上换人'}</p>`; r.classList.toggle('sq-pk', !!P);
+    const tap = k => { if (this.held()) return; if (P) { this.swap(P, k); return; } Snd.play('click'); this.open(k); }, no = () => { if (more) { Snd.play('click'); App.toast('点下面角色的「＋」，或按住拖上来'); } else App.go('gacha'); };
+    $$('.sq-seat .card', r).forEach(x => x.onclick = () => tap(x.dataset.id)); $$('.sq-av:not(.sq-no)', r).forEach(x => x.onclick = () => tap(x.dataset.s)); $$('.sq-no', r).forEach(x => x.onclick = no); $$('.sq-rm', r).forEach(x => x.onclick = e => { e.stopPropagation(); if (!this.held()) this.drop(x.dataset.id); }); this.list(); if (window.BondUI) BondUI.bar(r);
   },
+  open(k) { Detail(k, () => { if (App.cur === 'team') this.draw(); }); },
   list(top) {
-    const d = Save.d, T = d.team, q = this.q, on = Sift.any(q), g = $('.bag', this.r), y = g.scrollTop, all = ORDER().filter(k => d.own[k]), L = all.filter(k => Sift.ok(q, G.HERO[k])); $('[data-m=all]', this.r).classList.toggle('on', !on);
-    $('.lib small', this.r).textContent = !on ? `已有 ${all.length} 名` : `${L.length} / ${all.length} 名`; g.innerHTML = L.map(k => card(k, { cls: (T.includes(k) ? 'in' : '') + (this.pick === k ? ' pk' : '') })).join('') || `<p class="nil">${Object.values(G.HERO).some(h => Sift.ok(q, h)) ? '还没有这一类角色，去招募看看吧' : '没有符合的角色，换个条件试试'}</p>`; g.scrollTop = top ? 0 : y; $$('.card', g).forEach(x => x.onclick = () => this.tap(x.dataset.id));
-  }, leave() { this.pick = null; if (this._off) this._off(); this._off = null; },
+    const d = Save.d, T = d.team, r = this.r, q = this.q, on = Sift.any(q), g = $('.sq-bag', r), all = ORDER().filter(k => d.own[k]), L = all.filter(k => Sift.ok(q, G.HERO[k])); $('[data-m=all]', r).classList.toggle('on', !on); $('.sq-hd>small', r).textContent = !on ? `${all.length} 名` : `${L.length} / ${all.length} 名`;
+    g.innerHTML = L.map(k => { const i = T.includes(k); return card(k, { cls: (i ? 'in' : '') + (this.pick === k ? ' sq-sel' : ''), x: `${Grow.can(d, k) ? '<u class="gr-dot"></u>' : ''}<button class="sq-ad ${i ? 'sq-rm' : ''}" data-id="${k}" aria-label="${G.HERO[k].n}${i ? '下场' : '上场'}"></button>` }); }).join('') || `<p class="fl-nil">${Object.values(G.HERO).some(h => Sift.ok(q, h)) ? '还没有这一类角色，去招募看看吧' : '没有符合的角色，换个条件试试'}</p>`;
+    $$('.card', g).forEach(x => x.onclick = () => { if (this.held()) return; Snd.play('click'); this.open(x.dataset.id); }); $$('.sq-ad', g).forEach(x => x.onclick = e => { e.stopPropagation(); if (!this.held()) this.plus(x.dataset.id); }); if (top) { const p = $('.sq-pg', r), y = $('.sq-top', r).offsetHeight - $('.sq-mini', r).offsetHeight; if (p.scrollTop > y) p.scrollTop = y; }
+  },
+  /* ---------- 按住拖动 ----------
+     手指：按住 0.26 秒不动，卡片浮起来，这时才能拖；没浮起来之前移动就是上下滑。鼠标：按住卡片一拖就起来；按住空白处拖是上下滑 */
+  held() { return performance.now() - (this.nc || -1e9) < 350; },
+  grab(pg) {
+    let g = null; const r = this.r, spots = () => $$(this.min ? '.sq-mini .sq-av' : '.sq-seat', r), hot = e => $$('.sq-hot', r).forEach(x => x !== e && x.classList.remove('sq-hot')) || e && e.classList.add('sq-hot');
+    const end = () => { if (!g) return; clearTimeout(g.t); if (g.gh) g.gh.remove(); if (g.c) g.c.classList.remove('sq-up'); pg.classList.remove('sq-pull'); r.classList.remove('sq-dg'); hot(null); g = null; };
+    const put = e => { const [x, y] = App.pt(e); g.gh.style.transform = `translate(${(x * App.z).toFixed(1)}px,${(y * App.z).toFixed(1)}px) translate(-50%,-62%) rotate(-3deg)`; let b = null, m = 1e9; for (const s of spots()) { const q = s.getBoundingClientRect(), [a, c] = App.pt({ clientX: q.left + q.width / 2, clientY: q.top + q.height / 2 }), w = (App.rot ? q.height : q.width) / App.S, h = (App.rot ? q.width : q.height) / App.S, dx = Math.abs(x - a), dy = Math.abs(y - c); if (dx < w / 2 + 34 && dy < h / 2 + 40 && dx < m) { m = dx; b = s; } } g.to = b; hot(b && !(g.seat && b.dataset.s) && !Save.d.team.includes(g.k) ? b : null); };
+    const lift = e => { if (!g || g.on) return; g.on = 1; this.pick = null; Snd.play('draw', { vol: .7 }); try { if (!g.m && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(12); } catch (x) { } if (!this.min && pg.scrollTop > 2) pg.scrollTop = 0; g.gh = el(`<div class="sq-gh">${card(g.k)}</div>`); r.appendChild(g.gh); g.c.classList.add('sq-up'); r.classList.add('sq-dg'); put(e || g.e); };
+    const down = e => { if (e.button || g || this.tab === 'bag' || e.target.closest('.sq-ad,.fl-bar,.bd-bar,.te-b')) return; const c = e.target.closest('.card[data-id]'), [x, y] = App.pt(e), m = e.pointerType === 'mouse'; if (!c) { if (m && e.offsetX < pg.clientWidth) g = { id: e.pointerId, m, y, s: pg.scrollTop }; return; } g = { id: e.pointerId, k: c.dataset.id, c, x, y, m, e: { clientX: e.clientX, clientY: e.clientY }, seat: !!c.closest('.sq-seats') }; if (!m) g.t = setTimeout(() => lift(), 260); };
+    const move = e => { if (!g || e.pointerId !== g.id) return; if (g.m && !(e.buttons & 1)) { end(); return; } const [x, y] = App.pt(e); if (!g.c) { if (Math.abs(y - g.y) > 6) pg.classList.add('sq-pull'); pg.scrollTop = g.s - (y - g.y) * App.z; return; } if (!g.on) { if (Math.hypot(x - g.x, y - g.y) > (g.m ? 9 : 12)) g.m ? lift(e) : end(); else g.e = { clientX: e.clientX, clientY: e.clientY }; return; } put(e); };
+    const up = e => { if (!g || e.pointerId !== g.id) return; const q = g; if (q.on) { this.nc = performance.now(); const s = q.to, T = Save.d.team; end(); if (T.includes(q.k)) { if (q.seat && !s) this.drop(q.k); else if (!q.seat && s) App.toast(`${G.HERO[q.k].n}已经在队里了`); } else if (s) { if (s.dataset.s) this.swap(q.k, s.dataset.s); else this.add(q.k); } else Snd.play('deny', { vol: .4 }); return; } end(); };
+    const hold = e => { if (g && g.on) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); } }, stop = e => { if (g && e.pointerId === g.id) end(); };
+    pg.addEventListener('pointerdown', down); pg.addEventListener('touchmove', hold, { passive: false }); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', stop); return () => { end(); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop); };
+  },
+  fit() { if (!this.r) return; this.r.classList.toggle('sq-nar', App.W < 1560); this.roll(); }, leave() { this.pick = null; if (this._off) this._off(); this._off = null; this.r = null; },
 };
+// 旧的「角色」页并进来了：App.go('roster') 直接去队伍页
+App.scr.roster = App.scr.team; { const go = App.go; App.go = function (n, o) { return go.call(this, n === 'roster' ? 'team' : n, o); }; }
 /* 关卡：十个主题，每个主题三十关，普通、困难、噩梦三档。成绩的键见 stages.js 的 G.KEY。
    打通一个主题的第一关就能去下一个主题，后面的关按顺序解锁；老存档打过更远的关，中间新填进来的关也都开着；每档打通 5-1 后开放下一档。老存档已经打开的主题和难度都还开着 */
 const Road = {

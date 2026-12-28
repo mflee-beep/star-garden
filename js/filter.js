@@ -1,9 +1,9 @@
-/* 角色页和编队页共用的筛选：星阶、定位、属性各一个下拉，可以同时选，几个条件一起算。
+/* 队伍页和图鉴共用的筛选：星阶、定位、属性各一个下拉，可以同时选，几个条件一起算。
    用法：Sift.html() 放进带 fl-bar 的盒子里，再 Sift.bind(盒子, q, 选择变了以后调用的函数)。q 是 { rar, role, ele }，空字符串表示不限。
    属性前面的小徽章在 pack/elico.js（elem/make.py 顺便做的），没载入好时先用颜色圆标。样式在 css/filter.css，下拉的底子在 css/theme.css */
 const Sift = (() => {
   'use strict';
-  // 属性的顺序和编队页的克制图一样；以后加了新属性会自动接在后面
+  // 属性的顺序和队伍页的克制图一样；以后加了新属性会自动接在后面
   const ORD = ['fire', 'water', 'wind', 'wood', 'ice', 'earth', 'thunder', 'light', 'dark', 'blade'], els = () => [...ORD.filter(k => G.EL[k]), ...Object.keys(G.EL).filter(k => !ORD.includes(k))];
   const badge = k => { const u = Pack.url('ei_' + k), e = G.EL[k]; return `<i class="fl-em${u ? ' im' : ''}" data-em="${k}" style="--a:${e.c};--b:${e.d}${u ? `;background-image:url('${u}')` : ''}">${u ? '' : e.n}</i>`; };
   // n 按钮上的字，a 选项上的标记，of 角色或怪物身上对应的字段

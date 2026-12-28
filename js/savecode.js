@@ -11,12 +11,14 @@ const SaveCode = (() => {
     const per = +m[1]; m[2].split(';').slice(0, G.TIER.length).forEach((q, t) => [...q].forEach((v, i) => { const h = Math.floor(i / per), n = i % per + 1; if (!+v || n > G.PER) return; const x = G.BYK(h, n), st = G.STAGE[x]; if (st && !st.endless) best[G.KEY(t, x)] = int(v, 1, 3); }));
   };
   /* 第七段：钻石、卷轴、强化石、星尘、装备、突破、今天的次数、星星奖励。装备写成 [套装, 部位, 级别, 等级]，穿着的写第几件 */
-  const SK = Object.keys(G.SET), more = d => { const I = Object.keys(d.bag); return JSON.stringify({ g: d.gem, s: d.sc, t: d.st, u: d.dust, b: I.map(i => { const x = d.bag[i]; return [SK.indexOf(x.s), x.p, x.q, x.l]; }), e: Object.fromEntries(Object.keys(d.eq).map(h => [h, d.eq[h].map(i => I.indexOf(i) + 1)])), k: d.brk, r: Object.keys(d.sr), f: d.fp, y: d.dry, i: d.gift, d: d.day, n: d.gn }); };
+  const mods = d => { const o = {}; Save.each((m, k) => { o[k] = m.pack(d); }); return o; }, SK = Object.keys(G.SET), more = d => { const I = Object.keys(d.bag); return JSON.stringify({ g: d.gem, s: d.sc, t: d.st, u: d.dust, b: I.map(i => { const x = d.bag[i]; return [SK.indexOf(x.s), x.p, x.q, x.l]; }), e: Object.fromEntries(Object.keys(d.eq).map(h => [h, d.eq[h].map(i => I.indexOf(i) + 1)])), k: d.brk, r: Object.keys(d.sr), f: d.fp, y: d.dry, i: d.gift, d: d.day, n: d.gn, m: mods(d) }).replace(/[^\x20-\x7e]|\|/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')); };
   const unmore = (s, d) => {
     let x; try { x = JSON.parse(s); } catch (e) { throw new Error('存档码有缺漏或改动，请重新复制一次'); } for (const [k, q] of [['gem', 'g'], ['sc', 's'], ['st', 't'], ['dust', 'u'], ['dry', 'y']]) d[k] = int(x[q], 0, BIG); d.fp = x.f ? 1 : 0; d.gift = x.i ? 1 : 0; d.gn = x.n ? 1 : 0; const I = [];
     for (const q of Array.isArray(x.b) ? x.b.slice(0, Gear.FULL) : []) { const s = SK[q[0]]; I.push(s ? Gear.put(d, s, int(q[1], 0, 2), int(q[2], 0, 4)) : 0); if (s) d.bag[I[I.length - 1]].l = int(q[3], 1, Gear.TOP); }
     for (const h in x.e || {}) if (Object.prototype.hasOwnProperty.call(G.HERO, h) && Array.isArray(x.e[h])) d.eq[h] = x.e[h].slice(0, 3).map(n => I[n - 1] || 0); for (const h in x.k || {}) if (Object.prototype.hasOwnProperty.call(G.HERO, h)) d.brk[h] = int(x.k[h], 0, G.BRK.length); for (const k of Array.isArray(x.r) ? x.r : []) if (/^\d-\d{1,2}-\d$/.test(k)) d.sr[k] = 1;
-    if (x.d && x.d.d > 2e7 && x.d.r) d.day = { d: +x.d.d, r: x.d.r, g: +x.d.g || 0, w: +x.d.w || 0, b: +x.d.b || 0, u: +x.d.u || 0, c: x.d.c || {} };
+    if (x.d && x.d.d > 2e7 && x.d.r) d.day = { d: +x.d.d, r: x.d.r, g: +x.d.g || 0, w: +x.d.w || 0, b: +x.d.b || 0, u: +x.d.u || 0, c: x.d.c || {}, s: x.d.s || {} };
+    // 新玩法的存档段。加金币之前的存档码没有这一段：当作老存档，补发首通的金币
+    if (x.m && typeof x.m === 'object') Save.each((m, k) => { if (x.m[k] != null) m.unpack(d, x.m[k]); }); else d.cc = 0;
   };
   const make = d => {
     const own = Object.keys(d.own).map(k => [k, d.own[k], ...(d.lv[k] || [1, 0])].join('.')).join(','), best = pack(d.best);
@@ -31,7 +33,7 @@ const SaveCode = (() => {
     for (const q of P[1].split(',')) { const [k, s, l, x] = q.split('.'); if (!Object.prototype.hasOwnProperty.call(G.HERO, k)) continue; d.own[k] = int(s, 1, G.MAXSTAR); const L = int(l, 1, G.LV.max); d.lv[k] = [L, L >= G.LV.max ? 0 : int(x, 0, G.LV.need(L))]; }
     if (!Object.keys(d.own).length) throw new Error('存档码里没有角色，请重新复制一次');
     d.team = [...new Set(P[2].split(','))].filter(k => Object.prototype.hasOwnProperty.call(d.own, k)).slice(0, 5); unpack(P[3], d.best);
-    d.pool = int(N[0], 0, BIG); d.tier = int(N[1], 0, G.TIER.length - 1); d.endless = int(N[2], 0, BIG); ['pulls', 'pg', 'pr', 'pp'].forEach((k, i) => d[k] = int(N[3 + i], 0, BIG)); if (N[7] === '1') d.seen.fight = 1; const bx = (N[8] || '').split('.').filter(k => /^\d-\d{1,2}$/.test(k)); if (bx.length) d.seen.box = Object.fromEntries(bx.map(k => [k, 1])); CN.forEach((k, i) => d.cnt[k] = int(C[i], 0, BIG)); if (P[6]) unmore(P[6], d); else d.ec = 0;   // 老的存档码没有第七段：按取消无限抽之前的存档处理，补发首通奖励
+    d.pool = int(N[0], 0, BIG); d.tier = int(N[1], 0, G.TIER.length - 1); d.endless = int(N[2], 0, BIG); ['pulls', 'pg', 'pr', 'pp'].forEach((k, i) => d[k] = int(N[3 + i], 0, BIG)); if (N[7] === '1') d.seen.fight = 1; const bx = (N[8] || '').split('.').filter(k => /^\d-\d{1,2}$/.test(k)); if (bx.length) d.seen.box = Object.fromEntries(bx.map(k => [k, 1])); CN.forEach((k, i) => d.cnt[k] = int(C[i], 0, BIG)); if (P[6]) unmore(P[6], d); else d.ec = d.cc = 0;   // 老的存档码没有第七段：按取消无限抽之前的存档处理，补发首通奖励
     return Save.fix(d);
   };
   const info = d => ({ n: Object.keys(d.own).length, lv: Math.max(...Object.keys(d.own).map(k => (d.lv[k] || [1])[0])), st: Object.keys(d.best).length, pulls: d.pulls });
@@ -40,7 +42,7 @@ const SaveCode = (() => {
   const join = (me, c) => {
     const a = far(c) >= far(me) ? c : me, b = a === c ? me : c, r = JSON.parse(JSON.stringify(a)); for (const k in b.own) r.own[k] = Math.max(r.own[k] || 0, b.own[k]); for (const k in b.lv) { const p = r.lv[k], q = b.lv[k]; if (!p || q[0] > p[0] || q[0] === p[0] && q[1] > p[1]) r.lv[k] = q.slice(); }
     for (const k in b.best) r.best[k] = Math.max(r.best[k] || 0, b.best[k]); r.pool = Math.max(a.pool, b.pool); for (const k in b.brk) r.brk[k] = Math.max(r.brk[k] || 0, b.brk[k]); r.sr = { ...b.sr, ...a.sr }; if (b.fp) r.fp = 1; if (b.gift) r.gift = 1; r.endless = Math.max(a.endless || 0, b.endless || 0); if (b.pulls > a.pulls) for (const k of ['pulls', 'pg', 'pr', 'pp', 'cnt']) r[k] = JSON.parse(JSON.stringify(b[k]));
-    if (me.rz) r.rz = me.rz; r.hist = me.hist; for (const k of ['mus', 'sfx', 'spd', 'auto']) r[k] = me[k]; r.seen = { ...c.seen, ...me.seen }; if (c.seen.box || me.seen.box) r.seen.box = { ...c.seen.box, ...me.seen.box }; return Save.fix(r);
+    if (me.rz) r.rz = me.rz; r.hist = me.hist; for (const k of ['mus', 'sfx', 'spd', 'auto']) r[k] = me[k]; r.seen = { ...c.seen, ...me.seen }; if (c.seen.box || me.seen.box) r.seen.box = { ...c.seen.box, ...me.seen.box }; Save.each(m => m.join(r, a, b)); delete r.bc; return Save.fix(r);
   };
   const day = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return t ? `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${z(d.getHours())}:${z(d.getMinutes())}` : ''; };
   const line = q => `角色 ${q.n} 名 · 最高 ${q.lv} 级 · 通关 ${q.st} 关 · 招募 ${q.pulls} 次`;

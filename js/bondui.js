@@ -1,6 +1,6 @@
-/* 羁绊的界面：编队页「全部角色」那一行里的羁绊条、羁绊图鉴、一组羁绊的详情（能一键换上）、角色详情里的一行、「怎么玩」里的一段。
+/* 羁绊的界面：队伍页筛选那一行里的羁绊条、羁绊图鉴（图鉴页的一个标签，队伍页也能直接弹出来看）、一组羁绊的详情（能一键换上）、角色详情里的一行、「怎么玩」里的一段。
    规则和文字都在 bond.js，这里只读 n 名字、m 成员、s 效果、big、over。样式在 css/bond.css，类名都以 bd- 开头。
-   别的页面用到的入口：BondUI.bar(编队页)、BondUI.row(角色)、BondUI.wire(面板)、BondUI.help()、BondUI.dex()、BondUI.one(编号) */
+   别的页面用到的入口：BondUI.bar(队伍页)、BondUI.page(图鉴里的盒子)、BondUI.row(角色)、BondUI.wire(面板)、BondUI.help()、BondUI.dex()、BondUI.one(编号) */
 const BondUI = (() => {
   'use strict';
   ICON.bond = '<g fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="8.6" cy="12" r="5.8"/><path d="M13.400 8.100A5.800 5.800 0 1 1 13.400 15.900" stroke-linecap="round"/></g>';
@@ -22,12 +22,12 @@ const BondUI = (() => {
   }
   const names = L => L.map(k => G.HERO[k].n).join('、');
   // 队伍或拥有的角色变了：把还开着的地方都换成新的
-  function fresh() { if (App.cur === 'team') App.scr.team.draw(); else if (App.cur === 'map' && App.scr.map.info) App.scr.map.info(); const x = $('.bd-dex:not(.bye) .bd-list'); if (x) { const y = x.scrollTop; list(x); x.scrollTop = y; } $$('.modal:not(.bye) .bd-row').forEach(r => { const n = el(row(r.dataset.id)); r.replaceWith(n); wire(n.parentElement); }); }
+  function fresh() { if (App.cur === 'team') App.scr.team.draw(); else if (App.cur === 'map' && App.scr.map.info) App.scr.map.info(); $$('.bd-dex:not(.bye) .bd-list,.cx-bond .bd-list').forEach(x => { const y = x.scrollTop; list(x); x.scrollTop = y; }); $$('.modal:not(.bye) .bd-row').forEach(r => { const n = el(row(r.dataset.id)), b = $('.sq-go', r), on = team().includes(r.dataset.id); if (b) { b.textContent = on ? '下场' : '上场'; b.classList.toggle('w', on); n.appendChild(b); } r.replaceWith(n); wire(n.parentElement); }); }
 
-  /* ---------- 编队页 ---------- */
+  /* ---------- 队伍页 ---------- */
   let ro = null;
   function bar(r) {
-    const nav = $('.lib header .fl-bar', r); if (!nav) return; let b = $('.bd-bar', r);
+    const nav = $('.sq-hd .fl-bar', r); if (!nav) return; let b = $('.bd-bar', r);
     if (!b) { b = el(`<div class="bd-bar"><button class="bd-go" aria-label="羁绊图鉴">${ic('bond')}<b>羁绊</b></button><div class="bd-cs"></div></div>`); nav.before(b); $('.bd-go', b).onclick = () => { Snd.play('click'); dex(); }; if (ro) ro.disconnect(); if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (b.isConnected) fit(b); else ro.disconnect(); }); ro.observe(b); } }
     const T = team(), on = Bond.of(T).sort((x, y) => rank(y) - rank(x)), near = Bond.near(T, Save.d.own).sort((x, y) => rank(y.q) - rank(x.q));
     $('.bd-cs', b).innerHTML = on.map(q => `<button class="bd-c bd-on ${q.big ? 'bd-vow' : ''}" data-b="${q.id}" style="${tint(q)}" aria-label="羁绊${q.n}，生效中"><span class="bd-as">${q.m.map(k => pic(k)).join('')}</span><span class="bd-t"><b>${q.n}</b><small>${PCT()}</small></span></button>`).join('') + near.map(({ q, miss }) => `<button class="bd-c ${q.big ? 'bd-vow' : ''}" data-b="${q.id}" style="${tint(q)}" aria-label="羁绊${q.n}，还差${G.HERO[miss[0]].n}"><span class="bd-as">${q.m.map(k => pic(k, k === miss[0] ? 'bd-miss' : '')).join('')}</span><span class="bd-t"><b>${q.n}</b><small>差${G.HERO[miss[0]].n}</small></span></button>`).join('') || `<p class="bd-nil">指定的角色同队，有加成和合击</p>`;
@@ -41,8 +41,10 @@ const BondUI = (() => {
 
   /* ---------- 图鉴 ---------- */
   const tile = q => { const s = state(q), T = team(); return `<button class="bd-k bd-n${q.m.length} ${q.big ? 'bd-big' : ''} bd-${s.k}" data-b="${q.id}" style="${tint(q)}"><span class="bd-ps">${q.m.map(k => `<i class="bd-p r-${G.HERO[k].r} ${own(k) ? '' : 'bd-dark'} ${T.includes(k) ? 'bd-up' : ''}">${face(k)}<b>${G.HERO[k].n}</b></i>`).join('')}</span><span class="bd-x"><strong>${q.n}</strong><em>${s.t}</em><span>${q.s}</span></span></button>`; };
-  function list(x) { const L = LIST(), have = L.filter(q => q.m.every(own)).length, m = x.closest('.modal'); x.innerHTML = L.map(tile).join(''); $('.bd-sum', m).innerHTML = `人已到齐 <b>${have}</b>/${L.length} 组　上场生效 <b>${Bond.of(team()).length}</b> 组`; $$('.bd-k', x).forEach(b => b.onclick = () => { Snd.play('click'); one(b.dataset.b); }); fill(x); }
-  function dex() { const m = App.modal(`<h3>羁绊图鉴</h3><p class="bd-lead"><span>同组的人都上场就生效，成员攻击、生命 ${PCT()}，可以叠加；每人都放过一次大招，就会自动放一次合击。</span><span class="bd-sum"></span></p><div class="bd-list"></div><button class="cl" data-x aria-label="关闭">${ic('x')}</button>`, 'bd-m bd-dex'); list($('.bd-list', m)); return m; }
+  function list(x) { const L = LIST(), have = L.filter(q => q.m.every(own)).length, m = x.parentElement; x.innerHTML = L.map(tile).join(''); $('.bd-sum', m).innerHTML = `人已到齐 <b>${have}</b>/${L.length} 组　上场生效 <b>${Bond.of(team()).length}</b> 组`; $$('.bd-k', x).forEach(b => b.onclick = () => { Snd.play('click'); one(b.dataset.b); }); fill(x); }
+  const body = () => `<p class="bd-lead"><span>同组的人都上场就生效，成员攻击、生命 ${PCT()}，可以叠加；每人都放过一次大招，就会自动放一次合击。</span><span class="bd-sum"></span></p><div class="bd-list"></div>`;
+  function page(b) { b.innerHTML = body(); list($('.bd-list', b)); }
+  function dex() { const m = App.modal(`<h3>羁绊图鉴</h3>${body()}<button class="cl" data-x aria-label="关闭">${ic('x')}</button>`, 'bd-m bd-dex'); list($('.bd-list', m)); return m; }
 
   /* ---------- 一组羁绊 ---------- */
   function one(id) {
@@ -53,13 +55,13 @@ const BondUI = (() => {
       <div class="bt"><button class="btn w" data-x>关闭</button>${p ? '<button class="btn" data-sw>一键换上</button>' : s.k === 'no' ? '<button class="btn" data-gc>去招募</button>' : ''}</div>`, 'bd-m bd-one' + (q.big ? ' bd-vow' : '')); $('.box', m).style.cssText = tint(q);
     const sw = $('[data-sw]', m), gc = $('[data-gc]', m); if (sw) sw.onclick = () => { const z = plan(q); if (!z) return; Save.d.team = z.T; if (App.scr.team.pick) App.scr.team.pick = null; Save.put(); Snd.play('buff', { vol: .8 }); m.close(); fresh(); App.toast(`羁绊「${q.n}」生效`); }; if (gc) gc.onclick = () => App.go('gacha');
     if (!q.m.every(k => Pack.url('f_' + k))) Promise.all(['cast', 'cast2'].map(x => Pack.load(x).catch(() => { }))).then(() => $$('.bd-mem>div', m).forEach(x => { if (!$('.card', x)) x.insertAdjacentHTML('afterbegin', card(x.dataset.h)); }));
-    if (!$('.modal.dtm:not(.bye)')) $$('.bd-mem>div', m).forEach(x => x.onclick = () => { Snd.play('click'); Detail(x.dataset.h, fresh); }); return m;   // 从角色详情点进来的，就不再套一层详情
+    if (!$('.modal.dtm:not(.bye)')) $$('.bd-mem>div', m).forEach(x => x.onclick = () => { Snd.play('click'); m.close(); Detail(x.dataset.h, fresh, { codex: App.cur === 'codex' }); }); return m;   // 从角色详情点进来的，就不再套一层详情
   }
 
   /* ---------- 角色详情、怎么玩 ---------- */
-  const row = id => { const L = Bond.has(id).sort((a, b) => rank(b) - rank(a)); return `<div class="bd-row" data-id="${id}"><span>${ic('bond')}羁绊</span>${L.map(q => { const s = state(q); return `<button class="bd-c bd-r ${s.k === 'on' ? 'bd-on' : ''} ${q.big ? 'bd-vow' : ''}" data-b="${q.id}" style="${tint(q)}" aria-label="羁绊${q.n}，${s.t}"><span class="bd-as">${q.m.filter(k => k !== id).map(k => pic(k, own(k) ? '' : 'bd-dark')).join('')}</span><b>${q.n}</b></button>`; }).join('')}</div>`; };
+  const row = (id, x = '') => { const L = Bond.has(id).sort((a, b) => rank(b) - rank(a)); return `<div class="bd-row" data-id="${id}"><span>${ic('bond')}羁绊</span>${L.map(q => { const s = state(q); return `<button class="bd-c bd-r ${s.k === 'on' ? 'bd-on' : ''} ${q.big ? 'bd-vow' : ''}" data-b="${q.id}" style="${tint(q)}" aria-label="羁绊${q.n}，${s.t}"><span class="bd-as">${q.m.filter(k => k !== id).map(k => pic(k, own(k) ? '' : 'bd-dark')).join('')}</span><b>${q.n}</b></button>`; }).join('')}${x}</div>`; };
   const wire = r => { $$('.bd-row .bd-c', r).forEach(b => b.onclick = () => { Snd.play('click'); one(b.dataset.b); }); fill(r); };
-  const help = () => `<section class="w"><h4>羁绊</h4><p>共 ${G.BOND.length} 组。同一组的两三名角色都上场就生效：成员攻击、生命 ${PCT()}，凑齐两组就叠加。组里每人都放过一次大招，就会自动放一次合击，每场每组一次；有人倒下就放不出来。在编队页点“羁绊”，能看全部组合。</p></section>`;
-  return { bar, row, wire, help, dex, one, plan, state, fit };
+  const help = () => `<section class="w"><h4>羁绊</h4><p>共 ${G.BOND.length} 组。同一组的两三名角色都上场就生效：成员攻击、生命 ${PCT()}，凑齐两组就叠加。组里每人都放过一次大招，就会自动放一次合击，每场每组一次；有人倒下就放不出来。在图鉴里能看全部组合，在队伍页能一键换上。</p></section>`;
+  return { bar, page, row, wire, help, dex, one, plan, state, fit };
 })();
 window.BondUI = BondUI;

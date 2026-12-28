@@ -48,7 +48,7 @@ const Bag = {
     return `<div class="lvb"><b><small>Lv</small>${lv}<small class="gr-cap"> / ${cap}</small></b><div class="xb"><s style="width:${max || stuck ? 100 : xp / need * 100}%"></s><em>${max ? '已满级' : stuck ? '要先突破' : `${xp} / ${need}`}</em></div>${max ? '' : `<button class="btn w" data-u="1" ${n ? '' : 'disabled'}>升 1 级</button><button class="btn" data-u="${n}" ${n > 1 ? '' : 'disabled'}>${n > 1 ? `升到 Lv ${lv + n}` : '一键升级'}</button>`}<small>备用经验 ${fmt(d.pool)}${max ? '' : stuck ? '，突破后就能继续用' : !n ? `，升下一级还差 ${fmt(Grow.cost(d, h, 1) - d.pool)}` : ''}</small></div>
       <div class="gr-br"><ol>${G.CAP.map((c, i) => `<li class="${i < step ? 'gr-ok' : i === step ? 'gr-now' : ''}"><b>${c}</b></li>`).join('')}</ol>${next ? `<div class="gr-br2"><ul>${need1(lv >= cap, '等级到上限', `${lv} / ${cap}`)}${need1(d.st >= price, '强化石', `${fmt(d.st)} / ${price}`)}</ul><p><span>突破后上限</span><b>${cap} → ${next} 级</b><span>满级攻击</span><b>${a.atk} → ${b.atk}</b><span>满级生命</span><b>${a.hp} → ${b.hp}</b></p></div><button class="btn gr-go" data-brk ${Grow.can(d, h) ? '' : 'disabled'}>${Grow.can(d, h) ? '突破' : lv < cap ? `升到 ${cap} 级后可以突破` : `强化石还差 ${price - d.st}`}</button>` : '<p class="gr-full">已经突破到最高，等级上限 100</p>'}</div>`;
   },
-  /* ---------- 背包页：放在角色页的「装备」标签里 ---------- */
+  /* ---------- 背包页：放在队伍页的「装备背包」标签里 ---------- */
   q: { p: '', q: '', s: '' },
   page(box) {
     const d = Save.d, q = this.q, chip = (k, v, t, c = '') => `<button class="gr-ch ${c}" data-k="${k}" data-v="${v}">${t}</button>`;

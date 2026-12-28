@@ -1,4 +1,4 @@
-/* 编队页的属性克制图：右边一个徽章环，点开看整张教学图；第一次进编队自动打开一次，存档里用 seen.elem 记着。
+/* 队伍页的属性克制图：右边一个徽章环，点开看整张教学图；第一次进队伍页自动打开一次，存档里用 seen.elem 记着。
    图在 pack/elem.js，由 elem/make.py 按 G.BEAT 画出来，改了克制关系要重跑一遍。样式在 css/elem.css */
 (() => {
   'use strict';
@@ -11,7 +11,7 @@
   };
   T.enter = function (r, o) {
     enter0.call(this, r, o);
-    const b = el(`<button class="te-b te-off ${App.W < 1560 ? 'te-nar' : ''}" aria-label="看属性克制图"><i></i><b>属性克制</b></button>`); r.appendChild(b); b.onclick = () => { Snd.play('click'); open(); };
+    const b = el(`<button class="te-b te-off ${App.W < 1560 ? 'te-nar' : ''}" aria-label="看属性克制图"><i></i><b>属性克制</b></button>`); $('.sq-top', r).appendChild(b); b.onclick = () => { Snd.play('click'); open(); };
     // 图载入好才露出来；没有网络、载入不了就不放这个按钮
     Pack.load('elem').then(() => warm([Pack.url('el_ring'), Pack.url('el_map')], 1.5)).then(() => {
       if (!b.isConnected) return; $('i', b).style.backgroundImage = `url("${Pack.url('el_ring')}")`; b.classList.remove('te-off');

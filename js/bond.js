@@ -1,5 +1,5 @@
 /* 羁绊：指定的两三名角色同队就生效，成员攻击、生命提高；每人都放过一次大招后，自动放一次合击。只有资料和规则，不碰画面。
-   画面在 fight.js、bondfx.js，编队页和图鉴在 bondui.js。放在 core.js 后面载入，core.js 里只留了几个小接口（找 Bond）。
+   画面在 fight.js、bondfx.js，队伍页和图鉴在 bondui.js。放在 core.js 后面载入，core.js 里只留了几个小接口（找 Bond）。
    G.BOND 每组：id 编号（不改名，只往后加）、n 名字、m 成员、s 效果说明、open 开战对白、cry 合击时各人喊的话、sk 合击效果。
    sk 的倍数都乘「成员攻击力的平均」。打人：t 是 all 全体、rand 随机连打 hits 下、weak 血量比例最低的一个、rear 后排全部、prey 最耐打的一个（玩家点名的优先）；m 倍数、pierce 无视护盾、per 每个负面状态多几倍、det 点燃后引爆；st 加给挨打的人，foe 是不打人只加状态。
    队友：heal 回血、shield 护盾、full 回满、cl 净化、en 能量、ps 状态、revive 救起全部倒下的人 */
@@ -30,7 +30,7 @@ const Bond = {
   // 这支队伍凑齐了哪几组。over：大的一组凑齐时，把里面包着的小组收起来，不重复算（天穹三誓盖过盾与羽）
   of(team) { const L = G.BOND.filter(q => q.m.every(k => team.includes(k))), X = new Set(L.flatMap(q => q.over || [])); return L.filter(q => !X.has(q.id)); },
   up(team, id) { return G.BONDUP * this.of(team).filter(q => q.m.includes(id)).length; },   // 他的攻击、生命提高多少
-  // 差一个人就凑齐的组：编队页用来提示。own 给了就只算已经拥有的角色
+  // 差一个人就凑齐的组：队伍页用来提示。own 给了就只算已经拥有的角色
   near(team, own) { const on = new Set(this.of(team).flatMap(q => [q.id, ...(q.over || [])])); return G.BOND.filter(q => !on.has(q.id)).map(q => ({ q, miss: q.m.filter(k => !team.includes(k)) })).filter(x => x.miss.length === 1 && (!own || own[x.miss[0]])); },
 };
 /* 战斗里的规则。b.bonds：这一场生效的组，每项 { d 资料, M 成员, got 放过大招的人, done 放过合击没有 } */

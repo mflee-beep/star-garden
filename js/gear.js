@@ -40,7 +40,7 @@ const Gear = {
   sum(L) { const r = { atk: 0, hp: 0 }, c = {}; for (const it of L) { const [a, b] = this.add(it); r.atk += a; r.hp += b; (c[it.s] = c[it.s] || []).push(it.q); } for (const s in c) if (c[s].length === 3) { r.set = s; r.v = this.V[Math.min(...c[s])]; if (s === 'garden') r.hp += .08 * r.v; } return r; },
   of(d, h) { return this.sum(this.slots(d, h).map(i => d.bag[i]).filter(Boolean)); }, all(d, T = d.team) { const o = {}; for (const h of T) { const g = this.of(d, h); if (g.atk || g.hp) o[h] = g; } return o; },
   // 放进背包。满了就直接换成强化石，返回 null
-  put(d, s, p, q) { if (this.list(d).length >= this.FULL) { d.st += this.SCRAP[q]; return null; } const id = 'g' + (++d.bn).toString(36); d.bag[id] = { s, p, q, l: 1 }; return id; },
+  put(d, s, p, q) { if (d.gx) d.gx[this.key(s, p, q)] = 1; if (this.list(d).length >= this.FULL) { d.st += this.SCRAP[q]; return null; } const id = 'g' + (++d.bn).toString(36); d.bag[id] = { s, p, q, l: 1 }; return id; },
   worth(it) { return this.SCRAP[it.q] + this.used(it); },
   scrap(d, L) { let n = 0; for (const id of L) { const it = d.bag[id]; if (!it || this.who(d, id)) continue; n += this.worth(it); d.pool += this.used(it) * this.XP; delete d.bag[id]; } d.st += n; return n; },
   // 能合成的：同款同级别、没人穿着的凑够三件。用掉的强化石和经验全部退还
@@ -78,10 +78,10 @@ const Loot = {
   pick(L, rnd = Math.random) { let r = rnd() * L.reduce((a, b) => a + b, 0); for (let i = 0; i < L.length; i++) if ((r -= L[i]) < 0) return i; return L.length - 1; },
   /* 打赢一关：直接加进存档，返回拿到了什么。first 是不是首通；要在写入星数之前判断好 */
   win(d, t, i, first, rnd = Math.random) {
-    const s = G.STAGE[i], k = this.kind(s), r = (first ? this.FIRST : this.AGAIN)[k], D = this.day(d), o = { first, g: r.g, s: r.s, t: r.t * this.STONE[t], e: null, gift: 0 }; if (!first) { D.r[G.KEY(t, i)] = (D.r[G.KEY(t, i)] || 0) + 1; o.g = Math.min(o.g, this.DAYG - D.g); D.g += o.g; }
+    const s = G.STAGE[i], k = this.kind(s), r = (first ? this.FIRST : this.AGAIN)[k], D = this.day(d), o = { first, g: r.g, s: r.s, t: r.t * this.STONE[t], c: Purse.stage(k, t, first), e: null, gift: 0 }; if (!first) { D.r[G.KEY(t, i)] = (D.r[G.KEY(t, i)] || 0) + 1; o.g = Math.min(o.g, this.DAYG - D.g); D.g += o.g; }
     D.w++; if (k === 'b') D.b++; let hit = rnd() < this.rate(d, t, s, first); if (k === 'b') { if (!hit && d.dry >= this.DRY) hit = true; d.dry = hit ? 0 : (d.dry || 0) + 1; }
     if (hit) { const p = this.pick([1, 1, 1], rnd), q = this.pick(this.QUAL[t], rnd), id = Gear.put(d, s.bg, p, q); o.e = { s: s.bg, p, q, l: 1, id }; } if (first && t === 0 && s.th === 0 && s.no === 10 && !d.gift) { d.gift = 1; o.gift = this.GIFT; }
-    d.gem += o.g + o.gift; d.sc += o.s; d.st += o.t; return o;
+    d.gem += o.g + o.gift; d.sc += o.s; d.st += o.t; d.coin += o.c; return o;
   },
   // 只补首通的钻石和卷轴：给取消无限抽之前就打过的关，和两台设备合并进来的关
   back(d, keys) { const K = this.keys(); let g = 0, s = 0; for (const k of keys) { const x = K[k]; if (!x) continue; const r = this.FIRST[this.kind(G.STAGE[x[1]])]; g += r.g; s += r.s; if (x[0] === 0 && x[1] === G.AT(0, 10) && !d.gift) { d.gift = 1; g += this.GIFT; } } d.gem += g; d.sc += s; return [g, s]; },
@@ -89,7 +89,7 @@ const Loot = {
   /* 每日任务 */
   TASK: [['in', '登录游戏', 1, 100, () => 1], ['w', '打赢 5 场战斗', 5, 150, D => D.w], ['b', '打赢 1 次首领关', 1, 150, D => D.b], ['u', '升级或强化 1 次', 1, 100, D => D.u]],
   tasks(d) { const D = this.day(d); return this.TASK.map(([k, n, m, g, f]) => ({ k, n, m, g, v: Math.min(m, f(D)), got: !!D.c[k] })); }, ready(d) { return this.tasks(d).filter(q => q.v >= q.m && !q.got).length; },
-  claim(d, k) { const q = this.tasks(d).find(q => q.k === k); if (!q || q.got || q.v < q.m) return 0; this.day(d).c[k] = 1; d.gem += q.g; return q.g; },
+  claim(d, k) { const q = this.tasks(d).find(q => q.k === k); if (!q || q.got || q.v < q.m) return 0; this.day(d).c[k] = 1; d.gem += q.g; d.coin += G.COIN.task; return q.g; },
   /* 星星奖励：每张地图每档难度三份。钥匙是 档-主题-第几份 */
   STAR: [{ n: 30, s: 1, t: 20 }, { n: 60, s: 2, e: 1 }, { n: 90, s: 3, pick: 1 }],
   star(d, t, th) { const n = Road.sum(t, th); return this.STAR.map((q, j) => ({ ...q, j, has: n, got: !!d.sr[`${t}-${th}-${j}`], ok: n >= q.n })); }, starReady(d, t, th) { return this.star(d, t, th).filter(q => q.ok && !q.got).length; },

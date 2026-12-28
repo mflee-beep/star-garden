@@ -67,9 +67,9 @@ class Battle {
   edge(u, t) { return u.gs === 'wisteria' ? Object.keys(t.st).some(k => G.ST[k][3]) ? G.SETFX.wisteria * u.gv : 0 : u.gs === 'moon' && t.hp < t.mhp / 2 ? G.SETFX.moon * u.gv : 0; }
   // 套装：受到的伤害变成几成（黄昏遗迹）。灼烧、中毒、引爆也算
   soak(t) { return t.gs === 'dusk' ? 1 - G.SETFX.dusk * t.gv : 1; }
-  est(u, t, m) { let d = u.atk * m * this.adv(u.el, t.el) * (1 - t.cut) * this.heat; if (u.st.atk) d *= 1 + u.st.atk.v; if (u.st.weak) d *= 1 - u.st.weak.v; if (t.st.vuln) d *= 1 + t.st.vuln.v; if (t.st.guard) d *= 1 - t.st.guard.v; if (t.st.open) d *= 1 + t.st.open.v; if (t.sh > 0 && t.pas && t.pas.shell) d *= 1 - t.pas.shell; if (u.gs) d *= 1 + this.edge(u, t); if (t.gs) d *= this.soak(t); return d; }
+  est(u, t, m) { let d = u.atk * m * this.adv(u.el, t.el) * (1 - t.cut) * this.heat; if (u.st.atk) d *= 1 + u.st.atk.v; if (u.st.weak) d *= 1 - u.st.weak.v; if (t.st.vuln) d *= 1 + t.st.vuln.v; if (t.st.guard) d *= 1 - t.st.guard.v; if (t.st.open) d *= 1 + t.st.open.v; if (t.sh > 0 && t.pas && t.pas.shell) d *= 1 - t.pas.shell; if (u.gs) d *= 1 + this.edge(u, t); if (t.gs) d *= this.soak(t); if (u.bx && t.boss) d *= u.bx; return d; }   // bx、cx、hx：星图远征的祝福（打首领、暴击伤害、治疗量），平时没有
   hit(u, t, m, o = {}) {
-    if (t.hp <= 0 || u.hp <= 0 && !o.dot) return 0; const cr = this.rnd() < u.crit + (o.crit || 0) + (u.st.crit ? u.st.crit.v : 0); let d = this.est(u, t, m) * (.94 + this.rnd() * .12); if (cr) d *= 1.6 + (u.st.cdmg ? u.st.cdmg.v : 0) + (u.gs === 'desert' ? G.SETFX.desert * u.gv : 0); d = Math.max(1, Math.round(d)); if (u.dp && !t.side) o = this.dread(u, t, o);
+    if (t.hp <= 0 || u.hp <= 0 && !o.dot) return 0; const cr = this.rnd() < u.crit + (o.crit || 0) + (u.st.crit ? u.st.crit.v : 0); let d = this.est(u, t, m) * (.94 + this.rnd() * .12); if (cr) d *= 1.6 + (u.cx || 0) + (u.st.cdmg ? u.st.cdmg.v : 0) + (u.gs === 'desert' ? G.SETFX.desert * u.gv : 0); d = Math.max(1, Math.round(d)); if (u.dp && !t.side) o = this.dread(u, t, o);
     const real = this.lose(t, d, { by: u, cr, el: u.el, adv: this.adv(u.el, t.el), ...o }); if (t.hp > 0) this.gain(t, G.GAIN.hit); else this.gain(u, G.GAIN.kill); if (t.pas && t.pas.scorch && t.hp > 0 && !o.aoe && !o.dot && !o.counter) this.add(t, u, ['burn', t.pas.scorch, 2, t.pas.sp]);   // 熔火之躯：单体打他的人会被烫到
     if (!o.counter && t.hp > 0 && u.hp > 0 && t.st.counter && !o.aoe) { this.emit('counter', { u: t, T: [u] }); this.hit(t, u, t.st.counter.v, { counter: 1 }); } return real;
   }
@@ -91,7 +91,7 @@ class Battle {
   }
   // 不屈：每场战斗一次，致命伤只打到剩 1 点生命，并得到护盾。被冻结、灼烧中毒掉血时也算；被救起来以后不会再有第二次
   stand(t) { const s = this.src, w = this.who; t.last = 1; this.src = 'pas'; this.who = t; this.shield(t, t.mhp * t.pas.last, { q: 1 }); this.src = s; this.who = w; this.emit('st', { u: t, k: 'last' }); }   // q：护盾数字让到旁边，不盖住「不屈」
-  mend(u, t, v) { if (t.hp <= 0) return; const wl = !t.side && t.st.burn ? this.deep('wilt') : null; if (wl) v *= 1 - wl.dp.wilt; v = Math.round(v); const r = Math.min(t.mhp - t.hp, v); t.hp += r; const s = u && !u.side && this.stats[u.id]; if (s) { const k = this.src || 'a'; s.heal += r; s.hb[k] = (s.hb[k] || 0) + r; } this.emit('heal', { u: t, d: v, hp: t.hp, sh: t.sh, wl: wl ? 1 : 0 }); if (u && v > r && u.pas && u.pas.over) this.spill(u, t, v - r); }
+  mend(u, t, v) { if (t.hp <= 0) return; if (u && u.hx) v *= u.hx; const wl = !t.side && t.st.burn ? this.deep('wilt') : null; if (wl) v *= 1 - wl.dp.wilt; v = Math.round(v); const r = Math.min(t.mhp - t.hp, v); t.hp += r; const s = u && !u.side && this.stats[u.id]; if (s) { const k = this.src || 'a'; s.heal += r; s.hb[k] = (s.hb[k] || 0) + r; } this.emit('heal', { u: t, d: v, hp: t.hp, sh: t.sh, wl: wl ? 1 : 0 }); if (u && v > r && u.pas && u.pas.over) this.spill(u, t, v - r); }
   // 生生不息：治疗超出满血的部分，一半变成护盾；身上的护盾已经到上限就不再加
   spill(u, t, x) { const v = Math.min(Math.round(x * u.pas.over), Math.round(t.mhp * u.pas.cap) - t.sh); if (v <= 0) return; const w = this.who; this.who = u; this.shield(t, v, { q: 1 }); this.who = w; }
   // 生生不息：敌人这次出手后，有队友低于三成半，就飞一片光羽给血最少的那个；每回合最多一次，她被冻结或倒下时不行

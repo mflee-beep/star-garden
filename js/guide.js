@@ -1,4 +1,4 @@
-/* 新手教程：瑾虹带着新玩家走一遍——招募、编队、出战、放大招、集火，打赢后说明奖励，打通 1-10 再来祝贺一次。
+/* 新手教程：瑾虹带着新玩家走一遍——招募、队伍、出战、放大招、集火，打赢后说明奖励，打通 1-10 再来祝贺一次。
    做法：每一帧按「第几步 + 现在在哪一页」算出该显示什么（plan），不靠一条写死的流程。所以刷新、断线、走岔了都能从当前这步接着来。
    进度：Save.d.seen.gd 是步骤号，做完是 100；gds 送过卷轴；gdx 说过 1-10 的祝贺。只有 Save.d.gn === 1 的新存档才进。
    画面：样式在 css/guide.css，类名都以 gd- 开头。暗幕用 clip-path 挖洞，洞里点得到，别处点不到；所有真实的点击和按键还会先过一遍 onClick、onKey。
@@ -12,7 +12,7 @@ const Guide = (() => {
     3: '光靠治疗和举盾，大概只能和敌人耗到天黑。队里还缺能打的，去「招募」看看吧。',
     4: '这张招募卷轴送你，算是星庭的见面礼。点「抽 1 次」，看看谁会响应。',
     5: '来的是占星师星魅，正好负责进攻。你这运气不错，比我当年手气好多了。',
-    6: '人招到了就别让她站着看戏，去「编队」把星魅加进队伍吧。', 6.1: '点一下星魅，她就上场了。', 6.2: '星魅已经站进队伍了。治疗、举盾、进攻，三个人正好各管一样。',
+    6: '人招到了就别让她站着看戏，去「队伍」让星魅上场吧。', 6.1: '点星魅卡片角上的「＋」，她就上场了。', 6.2: '星魅已经站进队伍了。治疗、举盾、进攻，三个人正好各管一样。',
     7: '队伍齐了，去第一关试试手吧。', 7.1: '第一关已经选好了。点「出战」，我在旁边看着你打。',
     8: '看到黄条攒满发光了吗？点一下角色就能放大招，亮了就用，不必省着。', 8.1: '有件事刚才没来得及说：黄条攒满发光的时候，点一下角色，就能放大招。',
     9: '想先解决谁，直接点一下那个敌人，全队就会先打它。省时又省力。',
@@ -24,7 +24,7 @@ const Guide = (() => {
   const AT = {
     gacha: '.s-home .m2', team: '.s-home .m4', map: '.s-home .m1', back: '#scr .top .back',            // 首页三块牌子、各页的返回键
     one: '.s-gacha .go .one', pull: '#over .pull:not(.bye)', ok: '#over .pull:not(.bye) [data-a=ok]',   // 招募页：抽 1 次、抽卡画面、确定
-    bag: `.s-team .bag .card[data-id=${NEW}]`, seat: `.s-team .seats .card[data-id=${NEW}]`, fight: '.s-team .tl [data-g]',   // 编队页：备选的星魅、上场的星魅、去出战
+    bag: `.s-team .sq-bag .sq-ad[data-id=${NEW}]`, seat: `.s-team .sq-seats .card[data-id=${NEW}]`, fight: '.s-team .tl [data-g]',   // 队伍页：星魅卡片角上的「＋」、上场的星魅、出战
     go: '.s-map .mi-go .go', again: '#over .rs [data-b=again]', prize: '#over .rs .lt-win', spd: '.s-fight .spd',   // 选关页的出战；结算页的再打一次、奖励；战斗里的速度
   };
   const LOCK = { k: 'lock', m: 'lock' }, OFF = { k: 'off', m: 'off' };
@@ -41,7 +41,7 @@ const Guide = (() => {
   const aim = (k, q, t, fix, o = {}) => ({ k, m: 'aim', el: typeof q === 'string' ? $(q) : q, t, fix, ...o });
   const home = k => aim(k + 'back', AT.back, 0, () => App.go('home'));
   const to = n => { put(n); return null; };
-  function done() { delete sn().elem; if (won(10)) sn().gdx = 1; put(END); return null; }   // 教程里压着没弹的属性克制图，下次进编队再自动打开
+  function done() { delete sn().elem; if (won(10)) sn().gdx = 1; put(END); return null; }   // 教程里压着没弹的属性克制图，下次进队伍页再自动打开
   function plan() {
     if (App.moving || !App.cur) return LOCK; if (away) { if ($('#over .modal:not(.bye)')) return OFF; away = 0; } const c = App.cur, n = step(), d = Save.d;
     if (n >= END) return c === 'home' || c === 'map' ? $('#over .modal:not(.bye)') ? OFF : talk('12', SAY[12], () => { sn().gdx = 1; Save.put(); }, { gem: 4000, w: 1100 }) : OFF;
