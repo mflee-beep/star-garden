@@ -14,19 +14,23 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="css/game.css?v=dd756bc6">
 <link rel="stylesheet" href="css/theme.css?v=587e3919">
-<link rel="stylesheet" href="css/home.css?v=67bea0bf">
+<link rel="stylesheet" href="css/home.css?v=297b3955">
 <link rel="stylesheet" href="css/cards.css?v=bace6c11">
 <link rel="stylesheet" href="css/battle.css?v=be61d9cf">
-<link rel="stylesheet" href="css/map.css?v=03aa5d12">
+<link rel="stylesheet" href="css/map.css?v=b77d266d">
 <link rel="stylesheet" href="css/detail.css?v=c44260ad">
 <link rel="stylesheet" href="css/result.css?v=4614412f">
 <link rel="stylesheet" href="css/savecode.css?v=606bcf32">
 <link rel="stylesheet" href="css/elem.css?v=87ecd306">
-<link rel="stylesheet" href="css/filter.css?v=e017686a">
+<link rel="stylesheet" href="css/filter.css?v=37cb4979">
 <link rel="stylesheet" href="css/trail.css?v=c1fb1c6a">
-<link rel="stylesheet" href="css/eco.css?v=a33419fa">
-<link rel="stylesheet" href="css/bond.css?v=496d3dcd">
+<link rel="stylesheet" href="css/eco.css?v=fe747b82">
+<link rel="stylesheet" href="css/bond.css?v=e020ffea">
 <link rel="stylesheet" href="css/bondfx.css?v=03f7d6c4">
+<link rel="stylesheet" href="css/codex.css?v=57c3fa83">
+<link rel="stylesheet" href="css/squad.css?v=3eee8acb">
+<link rel="stylesheet" href="css/shop.css?v=e9447bbd">
+<link rel="stylesheet" href="css/tour.css?v=960c0b0d">
 <link rel="stylesheet" href="css/guide.css?v=c18f667b">
 <link rel="stylesheet" href="css/web.css?v=2881e543">
 </head>
@@ -41,31 +45,36 @@
   <div id="load"><div class="lb"><b>星庭誓约</b><span><i id="bar"></i></span><em id="tip">正在布置花园…</em></div></div>
 </div>
 <div id="safe" aria-hidden="true"></div>
+<script>window.PV={"homeart":"919faa5b","shop":"a347d70a"};</script>
 <script src="lib/spine-webgl.min.js?v=6c722574"></script>
 <script src="js/data.js?v=b011aa33"></script>
 <script src="js/data2.js?v=82c0e8c1"></script>
 <script src="js/stages.js?v=6d0e4f8c"></script>
 <script src="js/power.js?v=a5507e89"></script>
-<script src="js/gear.js?v=47cd584b"></script>
-<script src="js/core.js?v=24285641"></script>
-<script src="js/bond.js?v=d2e44883"></script>
+<script src="js/gear.js?v=bbc1b1d6"></script>
+<script src="js/core.js?v=f09a19b5"></script>
+<script src="js/bond.js?v=e517dd4a"></script>
 <script src="js/gl.js?v=e0e9a102"></script>
 <script src="js/fx.js?v=e5d40aa0"></script>
-<script src="js/app.js?v=3b7655b1"></script>
+<script src="js/app.js?v=74e2204b"></script>
+<script src="js/purse.js?v=fea1a17b"></script>
+<script src="js/tour.js?v=2303fe94"></script>
 <script src="js/touch.js?v=1f0a85f9"></script>
 <script src="js/ui.js?v=7b1cc211"></script>
-<script src="js/bag.js?v=b6117d19"></script>
-<script src="js/loot.js?v=51b31d33"></script>
+<script src="js/bag.js?v=8b7e7613"></script>
+<script src="js/loot.js?v=d54c2b6a"></script>
 <script src="js/mascot.js?v=7af22763"></script>
-<script src="js/home.js?v=633b2fb2"></script>
-<script src="js/savecode.js?v=3aafb067"></script>
+<script src="js/home.js?v=eadea59d"></script>
+<script src="js/savecode.js?v=9a87d318"></script>
 <script src="js/gacha.js?v=5ef81e1e"></script>
-<script src="js/filter.js?v=6bc995b2"></script>
-<script src="js/team.js?v=055de366"></script>
-<script src="js/bondui.js?v=55ee1358"></script>
-<script src="js/elem.js?v=f84f58ad"></script>
+<script src="js/filter.js?v=cebedbd7"></script>
+<script src="js/team.js?v=728ebd98"></script>
+<script src="js/bondui.js?v=f5f1cf06"></script>
+<script src="js/codex.js?v=804f921e"></script>
+<script src="js/shopui.js?v=b5985249"></script>
+<script src="js/elem.js?v=7d8316dd"></script>
 <script src="js/trail.js?v=2fc60f28"></script>
-<script src="js/map.js?v=e3ca1743"></script>
+<script src="js/map.js?v=21227ae8"></script>
 <script src="js/cards.js?v=744dac85"></script>
 <script src="js/knight.js?v=21aa48c5"></script>
 <script src="js/knight2.js?v=fe000708"></script>
@@ -76,11 +85,12 @@
 <script src="js/azure.js?v=af15760f"></script>
 <script src="js/foes.js?v=41c3427d"></script>
 <script src="js/bondfx.js?v=6cdc4507"></script>
-<script src="js/fight.js?v=6c4d16a5"></script>
+<script src="js/fight.js?v=f6c1d1b0"></script>
 <script src="js/longyou.js?v=ee785882"></script>
 <script src="js/lingyu.js?v=1d9da3f6"></script>
-<script src="js/result.js?v=3ef2ce55"></script>
-<script src="js/guide.js?v=fa62757d"></script>
+<script src="js/result.js?v=e935564e"></script>
+<script src="js/tourui.js?v=80d8f856"></script>
+<script src="js/guide.js?v=1fa1ab4d"></script>
 <script src="js/web.js?v=0439ff12"></script>
 <script>Web.start(() => App.boot());</script>
 </body>
