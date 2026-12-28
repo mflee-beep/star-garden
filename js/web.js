@@ -25,8 +25,10 @@ const Web = (() => {
     if (ios && old) try { history.replaceState(history.state, '', bare() + '#save=' + encodeURIComponent(SaveCode.make(Save.d))); } catch (e) { }
     w.bye = () => { w.remove(); if (ios && old) try { history.replaceState(history.state, '', bare()); } catch (e) { } if (done) { set(KEY, 1); done(); done = null; } }; w.querySelector('.wb-x').onclick = w.bye;
     const go = w.querySelector('.wb-go'); if (go) go.onclick = async () => {
-      go.disabled = true; const has = await wait(3); if (!has) { go.hidden = true; w.querySelector('ol').hidden = false; w.querySelector('.wb-n').textContent = '这个浏览器不能一键添加，照上面三步做就好。已经加过的，直接从图标打开。'; return; }
-      const e = ask; ask = null; try { await e.prompt(); const r = await e.userChoice; if (r && r.outcome === 'accepted') { added = 1; mark(); w.bye(); return; } } catch (x) { } go.disabled = false;
+      const steps = () => { go.hidden = true; w.querySelector('ol').hidden = false; w.querySelector('.wb-n').textContent = '这个浏览器不能一键添加，照上面三步做就好。已经加过的，直接从图标打开。'; };
+      go.disabled = true; go.textContent = '正在打开安装窗口…'; if (!await wait(3)) return steps();
+      const e = ask; ask = null; const slow = setTimeout(steps, 5000);   // 点了一直没动静：改出步骤，不能让人干等
+      try { await e.prompt(); const r = await e.userChoice; clearTimeout(slow); if (r && r.outcome === 'accepted') { added = 1; mark(); w.bye(); App.cur && App.toast('正在添加，稍等一会儿再到桌面找图标', 5000); return; } } catch (x) { clearTimeout(slow); return steps(); } go.disabled = false; go.textContent = '一键加到主屏幕';
     };
     document.body.appendChild(w);
   }
@@ -36,6 +38,11 @@ const Web = (() => {
     if (!on || !n) { if (b) b.remove(); return; } if (b) return; const q = document.createElement('button'); q.className = 'h-rd wb-add'; q.setAttribute('aria-label', '加到主屏幕'); q.innerHTML = ADD; q.onclick = () => { Snd.play('click'); tip(); }; n.appendChild(q);
   }
   { const H = App.scr.home, f = H.enter; H.enter = function () { const r = f.apply(this, arguments); mark(); return r; }; }
+  // 教程的暗幕盖住了首页的按钮。点在按钮的位置上，照样打开说明卡（「我有存档」压在上面时让给它）
+  addEventListener('click', e => {
+    if (!e.isTrusted || !window.Guide || !Guide.block() || document.querySelector('.wb') || e.target.closest && e.target.closest('.gd-bak,.gd-box')) return; const b = document.querySelector('.wb-add'), r = b && b.getBoundingClientRect();
+    if (r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { e.stopImmediatePropagation(); e.preventDefault(); tip(); }
+  }, true);
   // 从 iPhone 图标第一次打开：网址里带着进度，这里还没有存档，就接过来。已经有存档就不动
   function carry() {
     const m = /^#save=(.+)$/.exec(location.hash); if (!m) return; if (app && !Save.local('star-garden-1')) try { const d = SaveCode.join(Save.fresh(), SaveCode.read(decodeURIComponent(m[1]))); d.t = Date.now(); const s = JSON.stringify(d); set('star-garden-1', s); set('star-garden-1b', s); } catch (e) { console.warn('进度没有带过来：', e); }

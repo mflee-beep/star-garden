@@ -178,8 +178,9 @@ const Guide = (() => {
   function nudge() { if (!L) return; Snd.play('deny', { vol: .4 }); const g = $('.gd-ring', L); g.classList.remove('gd-nud'); void g.offsetWidth; g.classList.add('gd-nud'); }
   /* 保底：手指抬起后 0.3 秒还没等到 click（有的手机浏览器会吞掉），就当点了一下。真的 click 随后才到，就不再算第二次 */
   let clk = -1e9, fb = -1e9, ts = null;
+  const out = e => !!e.target.closest && !!e.target.closest('.wb');   // 独立网页版的「加到主屏幕」说明卡盖在最上面，教程不拦它
   function onTouch(e) {
-    if (!raf || !e.isTrusted) return; const c = e.changedTouches && e.changedTouches[0]; if (!c) return;
+    if (!raf || !e.isTrusted || out(e)) return; const c = e.changedTouches && e.changedTouches[0]; if (!c) return;
     if (e.type === 'touchstart') { ts = e.touches.length === 1 ? { x: c.clientX, y: c.clientY, t: now() } : null; return; }
     if (e.type === 'touchmove') { if (ts && Math.hypot(c.clientX - ts.x, c.clientY - ts.y) > 14) ts = null; return; }
     if (!ts || now() - ts.t > 900 || cur.m !== 'talk' && cur.m !== 'aim' || !shown) { ts = null; return; }
@@ -190,11 +191,11 @@ const Guide = (() => {
   const isBak = e => !!e.target.closest && !!e.target.closest('.gd-bak');
   function bak() { away = 1; cur = OFF; hide(); SaveCode.open(); }
   function onClick(e) {
-    if (e.isTrusted && e instanceof Event) { clk = now(); if (raf && now() - fb < 400) { stop(e); return; } }
+    if (out(e)) return; if (e.isTrusted && e instanceof Event) { clk = now(); if (raf && now() - fb < 400) { stop(e); return; } }
     if (!raf || !e.isTrusted || cur.m === 'off') return; if (shown && cur.bak && isBak(e)) { stop(e); Snd.play('click'); bak(); return; } if (pass(e)) { if (cur.m === 'aim') setTimeout(press, 0); return; }
     stop(e); if (!shown || now() - shown < 260) return; if (cur.m === 'talk') next(); else if (cur.m === 'aim') { if (inside(e)) { const q = cur.el; q.click(); press(); } else nudge(); }
   }
-  function onDown(e) { if (!raf || !e.isTrusted || pass(e)) return; stop(e); }
+  function onDown(e) { if (!raf || !e.isTrusted || out(e) || pass(e)) return; stop(e); }
   function onKey(e) {
     if (!raf || !e.isTrusted || cur.m === 'off' || e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key)) return; stop(e); if (e.type !== 'keydown' || e.repeat || !shown || now() - shown < 260 || !/^(Enter| |Spacebar|ArrowRight)$/.test(e.key)) return;
     if (cur.m === 'talk') next(); else if (cur.m === 'aim' && e.key !== 'ArrowRight' && cur.el) { const q = cur.el; q.click(); press(); }
