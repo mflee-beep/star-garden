@@ -1,0 +1,32 @@
+/* 羁绊合击：组名、喊话、点一下跳过。脚本在 js/bondfx.js，立绘拼板画在战斗画布里，这里只有字。类名都以 bx- 开头 */
+.bx-hide{opacity:0!important;transition:opacity .16s}.bx-tap{position:absolute;inset:-400px -900px}
+.bx{position:absolute;inset:0;pointer-events:none;color:#fff}.bx-stop,.bx-stop *{animation-play-state:paused!important}
+/* 组名：一个字一个字砸下来 */
+.bx-n{position:absolute;left:50%;top:560px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;white-space:nowrap}
+.bx-n b{display:flex;font-size:178px;font-weight:900;line-height:1;letter-spacing:.02em}
+.bx-n i{font-style:normal;color:#fff;-webkit-text-stroke:24px var(--b);paint-order:stroke fill;text-shadow:0 0 34px var(--a),0 8px 0 var(--b);animation:bx-ch calc(.26s/var(--sp)) calc((.52s + var(--i)*.05s)/var(--sp)) both cubic-bezier(.3,0,.2,1)}@keyframes bx-ch{from{opacity:0;transform:scale(3.4) rotate(8deg)}62%{opacity:1;transform:scale(.9)}to{transform:none}}
+.bx-n small{position:relative;margin-bottom:12px;padding:.14em 1.6em;font-size:36px;font-weight:800;letter-spacing:.42em;text-indent:.42em;color:#fff;background:linear-gradient(90deg,#0000,var(--b) 18% 82%,#0000);text-shadow:0 0 14px var(--a);animation:bx-up calc(.3s/var(--sp)) calc(.7s/var(--sp)) both}@keyframes bx-up{from{opacity:0;transform:translateY(30px)}}
+.bx-n::after{content:"";position:absolute;left:-60px;right:-60px;top:50%;height:150px;margin-top:-34px;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--b) 72%,#000) 20%,#0000);opacity:.75;animation:bx-up calc(.2s/var(--sp)) calc(.5s/var(--sp)) both}
+/* 每人一句，写在自己那块立绘下面 */
+.bx-q{position:absolute;top:792px;width:max-content;max-width:var(--w);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;quotes:none;text-align:center;font-size:46px;font-weight:800;line-height:1.3;text-wrap:balance;-webkit-text-stroke:9px #0a0820cc;paint-order:stroke fill;text-shadow:0 4px 14px #000c;animation:bx-q calc(.3s/var(--sp)) calc(var(--dl)/var(--sp)) both cubic-bezier(.1,1.2,.3,1)}@keyframes bx-q{from{opacity:0;translate:0 46px}}
+.bx-q small{font-size:30px;font-weight:700;letter-spacing:.2em;color:#ffe9b4;-webkit-text-stroke-width:7px}
+.bx3 .bx-n b{font-size:190px}.bx3 .bx-q{font-size:42px}
+.bx-out{transition:opacity .16s,transform .2s;opacity:0;transform:scale(1.14)}
+.bx-skip{position:absolute;right:calc(44px + var(--sr));bottom:calc(38px + var(--sb));padding:.3em 1.1em;border-radius:3em;font-size:26px;font-style:normal;font-weight:700;color:#fff;background:#0c1030b0;animation:bx-up .3s both}
+.phone .bx-n{top:548px}.phone .bx-n b{font-size:190px}.phone .bx-n small{font-size:44px}.phone .bx-q{font-size:56px;top:748px}.phone .bx3 .bx-q{font-size:52px}.phone .bx-q small{font-size:38px}.phone .bx-skip{font-size:38px}
+/* 过场动画：铺满画面，盖住战场；右上角的按钮在它上面 */
+.bx-film{position:absolute;left:calc(-2px - var(--ex,0px));top:calc(-2px - var(--ey,0px));width:calc(100% + 4px + 2*var(--ex,0px));height:calc(100% + 4px + 2*var(--ey,0px));object-fit:cover;background:#05030f;opacity:0;pointer-events:none}.bx-film.on{opacity:1}
+.bx-sub{position:absolute;left:50%;bottom:calc(64px + var(--sb,0px));width:max-content;max-width:84%;transform:translateX(-50%);quotes:none;text-align:center;font-size:50px;font-weight:800;line-height:1.3;text-wrap:balance;-webkit-text-stroke:9px #0a0820cc;paint-order:stroke fill;text-shadow:0 4px 14px #000c;animation:bx-sub calc(var(--du)/var(--sp)) calc(var(--dl)/var(--sp)) both}@keyframes bx-sub{0%{opacity:0;translate:0 24px}14%,86%{opacity:1;translate:0 0}100%{opacity:0}}
+.bx-sub small{margin-right:.7em;font-size:.68em;font-weight:700;color:#ffe9b4}.bx-ft .bx-n i{animation-delay:calc((var(--dn) + var(--i)*.05s)/var(--sp))}.bx-ft .bx-n::after{animation-delay:calc(var(--dn)/var(--sp))}.phone .bx-sub{font-size:60px}
+/* 天穹三誓：誓词写在法相脚下，第一句小、第二句大；组名是七彩的大字 */
+.bx-vow small{display:block;font-size:40px;font-weight:700;letter-spacing:.5em;color:#fff;opacity:.9;text-shadow:0 0 16px var(--a),0 3px 10px #000}
+.bx-vow em{display:block;margin:.1em 0 .05em;font-size:64px;font-style:normal;font-weight:800;letter-spacing:.14em;color:#fff3d0;-webkit-text-stroke:12px #0a0618d0;paint-order:stroke fill;text-shadow:0 0 30px var(--a)}
+.bx-vow.bx-l,.bx-vow.bx-r{inset:auto;top:640px;width:46%;text-align:center}.bx-vow.bx-l{left:1.5%}.bx-vow.bx-r{right:1.5%}
+.bx-vow.bx-l>*,.bx-vow.bx-r>*{animation:bx-q calc(.2s/var(--sp)) calc(.1s/var(--sp)) both cubic-bezier(.1,1.2,.3,1)}
+.bx-vow.bx-l b,.bx-vow.bx-r b{display:flex;flex-direction:column;align-items:center;font-size:104px;font-weight:900;line-height:1.14;white-space:nowrap}
+.bx-vow.bx-l b i,.bx-vow.bx-r b i{font-style:normal;color:#fff;-webkit-text-stroke:20px color-mix(in srgb,var(--b) 80%,#000);paint-order:stroke fill;text-shadow:0 0 40px var(--a),0 8px 0 #0008;animation:bx-ch calc(.22s/var(--sp)) calc((.22s + var(--i)*.13s)/var(--sp)) both cubic-bezier(.3,0,.2,1)}
+.bx-t{display:grid;place-items:center}.bx-t b{display:flex;margin-top:300px;font-size:290px;font-weight:900;line-height:1;letter-spacing:.03em}
+.bx-t i{position:relative;font-style:normal;color:#0000;animation:bx-ch calc(.24s/var(--sp)) calc((.06s + var(--i)*.09s)/var(--sp)) both cubic-bezier(.3,0,.2,1)}
+.bx-t i::before{content:attr(data-t);position:absolute;inset:0;color:#1a0f3e;-webkit-text-stroke:34px #1a0f3e;text-shadow:0 0 70px #ffd98a,0 12px 0 #0a0620}
+.bx-t i::after{content:attr(data-t);position:absolute;inset:0;background:linear-gradient(100deg,#fff 8%,#ffe48a 26%,#ff9ac8 44%,#b49aff 60%,#7fdcff 76%,#fff 94%);-webkit-background-clip:text;background-clip:text;color:#0000}
+.phone .bx-t b{font-size:270px}.phone .bx-vow small{font-size:46px}.phone .bx-vow em{font-size:72px}.phone .bx-vow.bx-l,.phone .bx-vow.bx-r{top:600px}
