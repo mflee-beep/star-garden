@@ -31,7 +31,7 @@ const Grow = {
 const blankStat = () => ({ dmg: 0, heal: 0, tank: 0, sh: 0, ab: 0, hits: 0, crit: 0, max: 0, kill: 0, act: 0, ult: 0, cover: 0, rev: 0, down: 0, boil: 0, leaf: 0, use: {}, by: {}, hb: {}, rd: [] });
 class Battle {
   constructor(team, stars, stage = 0, o_ = {}) {
-    this.rnd = o_.rnd || Math.random; this.tier = o_.tier || 0; const GR = o_.gear || {}; this.S = G.STAGE[stage]; this.P = this.S.t[this.S.endless ? 0 : this.tier]; const LV = o_.lv || {}; this.round = 0; this.wave = -1; this.over = null; this.ev = []; this.q = []; this.focus = null; this.stats = {}; const BD = o_.bond === 0 ? [] : Bond.of(team), bu = id => 1 + G.BONDUP * BD.filter(q => q.m.includes(id)).length;   // 羁绊：成员的攻击、生命提高
+    this.rnd = o_.rnd || Math.random; this.tier = o_.tier || 0; const GR = o_.gear || {}; this.S = G.STAGE[stage]; this.P = this.S.t[this.S.endless ? 0 : this.tier]; const LV = o_.lv || {}; this.round = 0; this.wave = -1; this.over = null; this.ev = []; this.q = []; this.focus = null; this.stats = {}; const BD = o_.bond === 0 || typeof Bond === 'undefined' ? [] : Bond.of(team), bu = id => 1 + G.BONDUP * BD.filter(q => q.m.includes(id)).length;   // 羁绊：成员的攻击、生命提高
     const front = [[800, 812], [618, 662], [650, 885]], back = [[352, 640], [470, 838], [178, 742], [262, 905]], F = [], B = [];
     for (const id of team) (G.HERO[id].row === 0 ? F : B).push(id); if (!F.length && B.length) F.push(B.shift());
     const put = (id, seat, row) => { const h = G.HERO[id], lv = (LV[id] || [1])[0], s = Core.stat(id, stars[id] || 1, lv), o = G.ROLE[h.role], g = GR[id]; if (g) { s.atk = Math.round(s.atk * (1 + (g.atk || 0))); s.hp = Math.round(s.hp * (1 + (g.hp || 0))); } if (BD.length) { s.atk = Math.round(s.atk * bu(id)); s.hp = Math.round(s.hp * bu(id)); } return { id, lv, side: 0, n: h.n, el: h.el, role: h.role, row, x: seat[0], y: seat[1], h: 245 * (h.sz || 1), mhp: s.hp, hp: s.hp, atk: s.atk, spd: s.spd, crit: o.crit, cut: o.cut, sh: 0, st: {}, en: 30, cd: [0, 1], a: h.a, sk: h.sk, ult: h.ult, pas: h.pas }; };
@@ -195,7 +195,7 @@ class Battle {
   // 自动大招：输出型好了就放；恢复型等有人受伤（大招写了 now 的除外，灵羽满了就放）；防御型等下一轮挨打前
   wantUlt() { for (const u of this.live(this.H)) if (u.en >= G.EN) { const s = u.ult, L = this.live(this.H), avg = L.reduce((a, x) => a + x.hp / x.mhp, 0) / L.length; if (s.heal && !s.now) { if (avg < .72 || this.live(this.H).length < this.H.length && s.revive && !this.deep('grave') || L.some(x => x.hp / x.mhp < .35)) return u.i; } else return u.i; } return -1; }
   // 不看画面，直接算出结果（跳过战斗和平衡测试用）
-  run() { let n = 0; while (!this.over && n++ < 4000) { const c = this.wantBond(); if (c >= 0) { this.bondNow(c); this.ev.length = 0; continue; } const i = this.wantUlt(); if (i >= 0) this.ultNow(i); else this.next(); this.ev.length = 0; if (this.S.endless && this.wave > 200) break; } return this.over || 'late'; }
+  run() { let n = 0; while (!this.over && n++ < 4000) { const c = this.wantBond ? this.wantBond() : -1; if (c >= 0) { this.bondNow(c); this.ev.length = 0; continue; } const i = this.wantUlt(); if (i >= 0) this.ultNow(i); else this.next(); this.ev.length = 0; if (this.S.endless && this.wave > 200) break; } return this.over || 'late'; }
 }
 /* 抽卡：一张卷轴一抽，或 200 钻石一抽。幻彩保底 300 抽、绯红 100 抽、鎏金 50 抽，各自计数，抽到对应颜色才清零。
    新手福利：第一次幻彩保底只要 100 抽；靠保底拿到才算用掉（fp 记 1），按概率抽中不算。
