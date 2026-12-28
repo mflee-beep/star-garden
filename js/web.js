@@ -25,16 +25,16 @@ const Web = (() => {
     if (ios && old) try { history.replaceState(history.state, '', bare() + '#save=' + encodeURIComponent(SaveCode.make(Save.d))); } catch (e) { }
     w.bye = () => { w.remove(); if (ios && old) try { history.replaceState(history.state, '', bare()); } catch (e) { } if (done) { set(KEY, 1); done(); done = null; } }; w.querySelector('.wb-x').onclick = w.bye;
     const go = w.querySelector('.wb-go'); if (go) go.onclick = async () => {
-      const steps = () => { go.hidden = true; w.querySelector('ol').hidden = false; w.querySelector('.wb-n').textContent = '这个浏览器不能一键添加，照上面三步做就好。已经加过的，直接从图标打开。'; };
+      const steps = () => { go.hidden = true; w.querySelector('ol').hidden = false; w.querySelector('.wb-n').textContent = '这个浏览器不能一键添加，照上面三步做就好。已经加过的，直接从图标打开；图标点了没反应，就把它卸载，再加一次。'; };
       go.disabled = true; go.textContent = '正在打开安装窗口…'; if (!await wait(3)) return steps();
       const e = ask; ask = null; const slow = setTimeout(steps, 5000);   // 点了一直没动静：改出步骤，不能让人干等
       try { await e.prompt(); const r = await e.userChoice; clearTimeout(slow); if (r && r.outcome === 'accepted') { added = 1; mark(); w.bye(); App.cur && App.toast('正在添加，稍等一会儿再到桌面找图标', 5000); return; } } catch (x) { clearTimeout(slow); return steps(); } go.disabled = false; go.textContent = '一键加到主屏幕';
     };
     document.body.appendChild(w);
   }
-  // 首页右上角的按钮。手机上顶替全屏按钮（加到主屏幕就是全屏）；电脑上要浏览器给了安装机会才出现
+  // 首页右上角的按钮。电脑上要浏览器给了安装机会才出现
   function mark() {
-    const n = document.querySelector('.s-home .tools'), b = document.querySelector('.wb-add'), on = !app && !added && (touch || ios || !!ask); document.documentElement.classList.toggle('wb-touch', on && (touch || ios)); document.documentElement.classList.toggle('wb-six', on && !touch && !ios);   // 电脑上是第六个按钮，左边的钻石栏要让一格
+    const n = document.querySelector('.s-home .tools'), b = document.querySelector('.wb-add'), on = !app && !added && (touch || ios || !!ask); document.documentElement.classList.toggle('wb-six', on && !ios);   // iPhone 上顶替全屏按钮；别的多出一个，左边的钻石栏要让一格
     if (!on || !n) { if (b) b.remove(); return; } if (b) return; const q = document.createElement('button'); q.className = 'h-rd wb-add'; q.setAttribute('aria-label', '加到主屏幕'); q.innerHTML = ADD; q.onclick = () => { Snd.play('click'); tip(); }; n.appendChild(q);
   }
   { const H = App.scr.home, f = H.enter; H.enter = function () { const r = f.apply(this, arguments); mark(); return r; }; }
@@ -48,8 +48,13 @@ const Web = (() => {
     const m = /^#save=(.+)$/.exec(location.hash); if (!m) return; if (app && !Save.local('star-garden-1')) try { const d = SaveCode.join(Save.fresh(), SaveCode.read(decodeURIComponent(m[1]))); d.t = Date.now(); const s = JSON.stringify(d); set('star-garden-1', s); set('star-garden-1b', s); } catch (e) { console.warn('进度没有带过来：', e); }
     try { history.replaceState(history.state, '', bare()); } catch (e) { }
   }
+  // 安卓从图标打开：第一次点屏幕时进全屏、转横屏。这两样浏览器只准在玩家点的时候要，写进清单又会让小米打不开
+  function first(e) {
+    if (!e.isTrusted) return; removeEventListener('click', first, true); const d = document, x = d.documentElement; if (d.fullscreenElement || !x.requestFullscreen) return;
+    try { const p = x.requestFullscreen({ navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (q) { } }).catch(() => { }); } catch (q) { }
+  }
   function start(go) {
-    document.documentElement.classList.toggle('wb-app', app); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { }
+    document.documentElement.classList.toggle('wb-ios', ios); if (app && touch && !ios) addEventListener('click', first, true); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); } catch (e) { }
     carry(); if ((ios || touch) && !app && !get(KEY) && !get('star-garden-1')) tip(go); else go();
   }
   return { app, tip, start };
