@@ -59,5 +59,5 @@ function Help() {
   <section><h4>奖励</h4><p>首次通关给钻石；精英关再给 ${Loot.FIRST.e.s} 张卷轴，首领关 ${Loot.FIRST.b.s} 张。重刷没有卷轴，每关每天 ${Loot.TIMES} 次，钻石一天最多 ${Loot.DAYG}。攒星星能领地图奖励，每日任务共 500 钻石。</p></section>
   <section><h4>装备</h4><p>每人能穿武器、护甲、饰品，打关卡有几率掉落。用强化石升级，三件同款同级别能合成高一级。同一套凑齐三件，有套装效果。</p></section>
   <section><h4>战斗</h4><p>每回合所有人按速度依次行动，角色自己出招：${ic('atk')}攻击型先打自己克制的敌人；${ic('def')}防御型开盾和嘲讽；${ic('heal')}恢复型先救血少的人；${ic('sup')}辅助型给全队增益；${ic('ctl')}控制型冻结、削弱敌人。技能冷却时用普通攻击。</p></section>
-  <section><h4>你能做的</h4><p>血条下面的黄条是能量。攒满了，点一下这名角色就放大招，也可以打开“大招自动”。点一下敌人，全队会优先打它。</p></section><section class="w"><h4>保存进度</h4><p>进度自动存在当前浏览器里。换手机、换浏览器前，点首页右上角的磁盘图标，复制一份存档码，到新地方粘贴就能接着玩。那里还有两个存档位，想从头再玩一遍，用存档 2，原来的进度不受影响。</p></section><section class="w"><h4>属性克制</h4><p>${beat}。克制时伤害多 40%。</p></section></div><div class="bt"><button class="btn" data-x>明白了</button></div>`);
+  <section><h4>你能做的</h4><p>血条下面的黄条是能量。攒满了，点一下这名角色就放大招，也可以打开“大招自动”。点一下敌人，全队会优先打它。</p></section>${window.BondUI ? BondUI.help() : ''}<section class="w"><h4>保存进度</h4><p>进度自动存在当前浏览器里。换手机、换浏览器前，点首页右上角的磁盘图标，复制一份存档码，到新地方粘贴就能接着玩。那里还有两个存档位，想从头再玩一遍，用存档 2，原来的进度不受影响。</p></section><section class="w"><h4>属性克制</h4><p>${beat}。克制时伤害多 40%。</p></section></div><div class="bt"><button class="btn" data-x>明白了</button></div>`);
 }
