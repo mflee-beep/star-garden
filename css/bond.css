@@ -1,19 +1,19 @@
-/* 羁绊的界面：编队页的羁绊条、图鉴、详情、角色详情里的一行。脚本在 js/bondui.js，类名都以 bd- 开头。
+/* 羁绊的界面：队伍页的羁绊条、图鉴、详情、角色详情里的一行。脚本在 js/bondui.js，类名都以 bd- 开头。
    --a、--b 是这一组头尾两名成员的属性色，--d 是深色。手机上的字都不小于 1.17em（最小的屏上约 12 个网页像素） */
 [hidden].bd-c,[hidden].bd-nil{display:none!important}
-/* ---------- 编队页：夹在“已有几名”和筛选中间 ---------- */
+/* ---------- 队伍页：夹在“已有几名”和筛选中间 ---------- */
 .bd-bar{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:12px;margin:0 6px 0 10px}
-.bd-go,.bd-more{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:.35em;min-height:43px;padding:0 1em;border-radius:2em;color:#ffeec4;font-weight:800;letter-spacing:.08em;white-space:nowrap;background:linear-gradient(#3d4a96,#1c2459);box-shadow:inset 0 0 0 1.5px #ffe3a6,0 3px 10px #060a2877}.lib header .bd-go b{font-size:1em;letter-spacing:.08em}.bd-go .ic{font-size:1.25em;color:#ffd98a}.bd-more{padding:0 .8em;letter-spacing:0}
+.bd-go,.bd-more{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:.35em;min-height:43px;padding:0 1em;border-radius:2em;color:#ffeec4;font-weight:800;letter-spacing:.08em;white-space:nowrap;background:linear-gradient(#3d4a96,#1c2459);box-shadow:inset 0 0 0 1.5px #ffe3a6,0 3px 10px #060a2877}.sq-hd .bd-go b{font-size:1em;letter-spacing:.08em}.bd-go .ic{font-size:1.25em;color:#ffd98a}.bd-more{padding:0 .8em;letter-spacing:0}
 .bd-cs{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;overflow:hidden;padding:4px 3px}
 .bd-c{flex:none;position:relative;display:inline-flex;align-items:center;gap:.5em;height:43px;padding:0 .9em 0 5px;border-radius:2em;color:#dfe4ff;white-space:nowrap;background:#0c1240cc;box-shadow:inset 0 0 0 1.5px #aeb8ec66}
-.bd-t{display:inline-flex;align-items:baseline;gap:.5em}.bd-t b,.lib header .bd-t b{font-size:1em;font-weight:800;letter-spacing:.02em}.bd-t small,.lib header .bd-t small{min-width:0;font-size:.86em;font-weight:700;color:#ffc9a0}
+.bd-t{display:inline-flex;align-items:baseline;gap:.5em}.bd-t b,.sq-hd .bd-t b{font-size:1em;font-weight:800;letter-spacing:.02em}.bd-t small,.sq-hd .bd-t small{min-width:0;font-size:.86em;font-weight:700;color:#ffc9a0}
 .bd-on{color:#fff8e2;background:linear-gradient(100deg,color-mix(in srgb,var(--a) 46%,#141a4c),color-mix(in srgb,var(--b) 40%,#141a4c));box-shadow:inset 0 0 0 2px #ffe3a6,0 0 14px color-mix(in srgb,var(--a) 60%,#0000)}.bd-on .bd-t small{color:#c9ffb4!important}
 .bd-as{display:inline-flex}.bd-av{position:relative;width:34px;height:34px;border-radius:50%;overflow:hidden;background:var(--r2);box-shadow:0 0 0 2px var(--r3,#ffe3a6)}.bd-av+.bd-av{margin-left:-7px}.bd-av img{position:absolute;left:-22%;top:-14%;width:144%;max-width:none}
 .bd-miss{box-shadow:0 0 0 2px #ffb27a}.bd-miss img{filter:grayscale(.9) brightness(.45)}.bd-miss::after{content:"";position:absolute;inset:28%;background:linear-gradient(#ffe0b8,#ffe0b8) 50%/100% 22% no-repeat,linear-gradient(#ffe0b8,#ffe0b8) 50%/22% 100% no-repeat}
 .bd-c.bd-vow{box-shadow:inset 0 0 0 2px #ffd9f2}.bd-c.bd-vow.bd-on{background:linear-gradient(100deg,#6a45cf,#c85fb8 40%,#d98a4e 68%,#3f8fd0);box-shadow:inset 0 0 0 2px #fff6d6,0 0 16px #ffb7e688}
 .bd-nil{margin:0;color:#b9c4ea;font-weight:600;font-size:.92em;white-space:nowrap}
 @media (hover:hover){.bd-c:hover,.bd-go:hover,.bd-more:hover{filter:brightness(1.16)}}.bd-c:active,.bd-go:active{transform:scale(.97)}
-.phone .bd-bar{margin:0 2px;gap:14px}.phone .bd-go,.phone .bd-more{min-height:98px;font-size:1.17em;padding:0 .75em}.phone .bd-c{height:98px;font-size:1.17em;padding:0 .8em 0 8px;gap:.4em}.phone .bd-bar .bd-t{flex-direction:column;align-items:flex-start;gap:0;line-height:1.24}.phone .bd-t small,.phone .lib header .bd-t small{font-size:1em}.phone .bd-av{width:70px;height:70px}.phone .bd-av+.bd-av{margin-left:-24px}.phone .bd-nil{font-size:1.17em}
+.phone .bd-bar{margin:0 2px;gap:14px}.phone .bd-go,.phone .bd-more{min-height:98px;font-size:1.17em;padding:0 .75em}.phone .bd-c{height:98px;font-size:1.17em;padding:0 .8em 0 8px;gap:.4em}.phone .bd-bar .bd-t{flex-direction:column;align-items:flex-start;gap:0;line-height:1.24}.phone .bd-t small,.phone .sq-hd .bd-t small{font-size:1em}.phone .bd-av{width:70px;height:70px}.phone .bd-av+.bd-av{margin-left:-24px}.phone .bd-nil{font-size:1.17em}
 .bd-tight .bd-cs{gap:7px}.bd-tight .bd-c{padding-right:.65em;gap:.35em}.bd-tight .bd-on small{display:none}.bd-tight .bd-av{width:30px;height:30px}.bd-tight .bd-av+.bd-av{margin-left:-12px}.phone .bd-tight{gap:9px}.phone .bd-tight .bd-go{padding:0 .5em}.phone .bd-tight .bd-c{padding:0 .5em 0 6px;gap:.25em}.phone .bd-tight .bd-av{width:62px;height:62px}.phone .bd-tight .bd-av+.bd-av{margin-left:-36px}.phone .bd-tight .bd-more{padding:0 .5em}
 /* ---------- 弹窗共用 ---------- */
 .bd-m .box{padding:34px 44px 30px}.bd-m h3{margin-bottom:.35em}.bd-m .cl{position:absolute;right:20px;top:20px}
