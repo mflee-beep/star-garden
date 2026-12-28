@@ -1,0 +1,14 @@
+/* 编队页的属性克制图。右边的徽章环放在五个位置和画面边缘之间的空处，窗口越窄环越小 */
+.te-b{position:absolute;z-index:2;right:calc(50px + var(--sr));top:calc(126px + var(--st));width:max(152px,min(262px,calc(50% - 708px)));display:flex;flex-direction:column;align-items:center;color:var(--cream);transition:opacity .3s,transform .14s}
+.te-b.te-off{opacity:0;pointer-events:none}
+.te-b i{display:block;width:100%;aspect-ratio:1;background:50%/contain no-repeat;filter:drop-shadow(0 6px 12px #0b123a99)}
+.te-b b{margin-top:-.55em;padding:.18em .9em .24em;border-radius:2em;white-space:nowrap;letter-spacing:.08em;background:linear-gradient(#35418a,#151c48);box-shadow:0 0 0 1.500px #fff4d2,0 0 0 3.500px #b98a3e,0 4px 10px #0a0f3499;text-shadow:0 1px 3px #080c2c}
+@media (hover:hover){.te-b:hover{transform:scale(1.05)}}
+.te-b:active{transform:scale(.96)}
+.phone .te-b{right:calc(40px + var(--sr));top:calc(146px + var(--st));width:max(152px,min(330px,calc(50% - 650px)))}
+.te-b.te-nar{right:calc(20px + var(--sr))}
+.te .veil{background:#05071ce0}
+.te .box{width:min(1813px,calc(100% - 76px));max-height:none;padding:0;background:none;border-radius:0;box-shadow:none;overflow:visible}
+.te .box::after{display:none}
+.te-m{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;cursor:pointer;box-shadow:0 0 0 2.500px #e3c486,0 0 0 6px #151c49d9,0 24px 70px #000c}
+.te .te-x{right:-18px;top:-18px;z-index:8;box-shadow:0 0 0 2.200px #e6cb93,0 0 0 5px #151c49d9,0 6px 14px #0a0f3488}

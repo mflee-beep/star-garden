@@ -1,0 +1,27 @@
+/* 新手教程的画面：暗幕挖洞、光圈、箭头、瑾虹半身和对话框。逻辑在 js/guide.js。类名都以 gd- 开头。
+   层级：弹窗是 6，提示条 #toast 是 8，这里整层是 7；里面的小层级只在自己的层里算。
+   对话框里的大小都用 em，跟着 --gf 走：--gf 由脚本按屏幕算，保证手机上的字不小于 12 个网页像素 */
+.gd{position:absolute;z-index:7;isolation:isolate;pointer-events:none;visibility:hidden;color:var(--cream)}.gd.gd-on{visibility:visible}
+.gd-veil{position:absolute;inset:0;background:#050820b8;opacity:0;pointer-events:auto;cursor:pointer;touch-action:manipulation}.gd-on .gd-veil{animation:gd-fd .26s both}@keyframes gd-fd{from{opacity:0}to{opacity:1}}
+.gd-lt .gd-veil{background:#05082059}.gd-solo .bubble{visibility:hidden}
+/* 光圈：一圈金边，外面一层往外扩散，提示点这里 */
+.gd-ring,.gd-arw,.gd-box{display:none;position:absolute}.gd-hole .gd-ring{display:block;z-index:2}.gd-ring b{position:absolute;inset:-3px;border-radius:calc(var(--gr) + 3px);box-shadow:0 0 0 3px #ffe9b4,0 0 0 6px #a97a2ccc,0 0 26px 6px #ffc85acc,inset 0 0 22px #ffd98a77;animation:gd-gl 1.5s ease-in-out infinite alternate}@keyframes gd-gl{from{opacity:.72}to{opacity:1}}
+.gd-ring b+b{box-shadow:0 0 0 4px #ffe9b4;animation:gd-rp 1.5s ease-out infinite}@keyframes gd-rp{0%{inset:-3px;opacity:.95}80%,100%{inset:-34px;border-radius:calc(var(--gr) + 34px);opacity:0}}.gd-tk .gd-ring b+b{display:none}
+.gd-ring.gd-nud{animation:gd-nd .36s}@keyframes gd-nd{20%{transform:translateX(-10px)}45%{transform:translateX(9px)}70%{transform:translateX(-5px)}}
+.gd-hole .gd-arw{display:block;z-index:4;translate:-50% -50%;rotate:var(--ga);filter:drop-shadow(0 4px 8px #000a)}.gd-arw svg{display:block;width:100%;height:100%;animation:gd-ar .62s ease-in-out infinite alternate}@keyframes gd-ar{from{transform:translateY(-16%)}to{transform:translateY(8%)}}
+/* 对话框：深蓝底、金边，和弹窗一样的角花 */
+.gd-say .gd-box{display:block;z-index:3}.gd-box{box-sizing:border-box;font-size:var(--gf);min-height:8.1em;padding:1.75em 2.2em 1.5em 15.4em;border-radius:3px;background:radial-gradient(ellipse 80% 90% at 78% 0,#4252a6aa,#4252a600),linear-gradient(165deg,#2a3263f7,#161c42fa 58%,#262b58f7);box-shadow:0 .6em 2em #04061ccc;animation:gd-up .3s both cubic-bezier(.2,.9,.3,1)}@keyframes gd-up{from{opacity:0;transform:translateY(26px)}}
+.gd-box::before{content:"";position:absolute;inset:0;pointer-events:none;border:2.1em solid transparent;border-image:var(--fA) 60}.gd-box.gd-r{padding:1.75em 15.4em 1.5em 2.2em}
+.gd-box p{margin:.55em 0 0;font-size:1em;font-weight:600;line-height:1.55;letter-spacing:.02em;text-shadow:0 2px 6px #080c2c}.gd-box p span{display:inline-block}.gd-box p.gd-in{animation:gd-tx .3s both}@keyframes gd-tx{from{opacity:0;transform:translateY(8px)}}.gd-box p b{color:#ffdf94;font-weight:800;white-space:nowrap}
+.gd-nm{position:relative;display:flex;align-items:baseline;gap:.6em;font-size:1.16em;font-weight:800;line-height:1.2;letter-spacing:.08em;color:#ffeec4;text-shadow:0 2px 6px #080c2c}.gd-nm small{font-size:.76em;font-weight:600;letter-spacing:.04em;color:var(--sub)}.gd-nm::after{content:"";align-self:center;flex:1;height:1.5px;background:linear-gradient(90deg,#e3c486cc,#e3c48600)}
+.gd-hint{position:relative;display:block;margin-top:.45em;text-align:right;font-style:normal;font-size:.86em;font-weight:600;line-height:1.3;color:#e8cf9a}.gd-hint::after{content:"";display:inline-block;width:.5em;height:.5em;margin:0 .15em .1em .6em;background:#ffe6a8;transform:rotate(45deg);animation:gd-bk .8s ease-in-out infinite alternate}@keyframes gd-bk{from{opacity:.25}to{opacity:1}}
+/* 瑾虹：站在对话框后面，只露上半身；左右和下边淡出，不会有硬切的边。gd-cut 是抠好的立绘，gd-sq 是带背景的 */
+.gd-pic{position:absolute;left:.5em;bottom:.45em;width:14.6em;height:15.4em;overflow:hidden;-webkit-mask:linear-gradient(90deg,#0000,#000 11% 89%,#0000),linear-gradient(#000 84%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 11% 89%,#0000),linear-gradient(#000 84%,#0000);mask-composite:intersect}.gd-r .gd-pic{left:auto;right:.5em}
+.gd-pic img{position:absolute;top:0;max-width:none}.gd-pic img:not([src]){visibility:hidden}.gd-pic .gd-cut{width:198%;left:-50%}.gd-pic .gd-sq{width:163%;left:-32%}
+.phone .gd-box{padding:1.5em 1.7em 1.25em 13.2em}.phone .gd-box.gd-r{padding:1.5em 13.2em 1.25em 1.7em}.phone .gd-pic{width:12.6em;height:12.9em}.phone .gd-nm{font-size:1.1em}.phone .gd-nm small{font-size:.8em}
+/* 开头的「我有存档」：换了浏览器的老玩家不用先走一遍教程 */
+.gd .gd-bak{display:none;position:absolute;z-index:4;pointer-events:auto;font-size:var(--gf)}.gd-on.gd-sv .gd-bak{display:block}
+/* 介绍角色时露出的卡、送钻石的大图标 */
+.gd-cards{position:absolute;z-index:2;display:none;justify-content:center;filter:drop-shadow(0 14px 30px #000a)}.gd-on .gd-cards:not(:empty){display:flex}.gd-card{width:var(--gw);flex:none;animation:gd-cd .42s both cubic-bezier(.2,1.1,.4,1)}.gd-card+.gd-card{animation-delay:.1s}@keyframes gd-cd{from{opacity:0;transform:translateY(40px) scale(.92)}}
+.gd-gem{display:flex;flex-direction:column;align-items:center;translate:-50% 0;font-size:calc(var(--gf)*1.3);animation:gd-cd .42s both cubic-bezier(.2,1.1,.4,1)}.gd-gem svg{height:5.2em;filter:drop-shadow(0 0 .7em #6fd0ffcc)}.gd-gem b{margin-top:.12em;font-size:2em;font-weight:900;line-height:1.1;color:#fff6da;text-shadow:0 0 .5em #6fd0ff,0 .06em .2em #04061c}.gd-gem span{font-weight:700;color:#cfeaff;letter-spacing:.2em;margin-right:-.2em}
+@media (prefers-reduced-motion:reduce){.gd *,.gd *::before,.gd *::after{animation:none!important}.gd-on .gd-veil{opacity:1}.gd-ring b+b{display:none}}

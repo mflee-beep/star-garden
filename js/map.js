@@ -1,0 +1,78 @@
+/* 选择关卡，分两层。第一层是云海里的一条星路，每个主题是一座浮空岛：拖动、滚轮、左右方向键、两侧箭头换主题，点岛或「进入地图」走进去。
+   第二层是这个主题自己的长地图，三十关插在路上，见 js/trail.js。右边一直显示选中那一关的情报。岛的图在 pack/isles.js */
+App.scr.map = {
+  need: ['cast', 'battle', 'foes2', 'maps', 'isles', 'trail'],
+  GAP: 560, Y: [560, 474, 580, 500, 470, 560, 476, 580, 472, 560, 474],
+  // 每一关的一句话和氛围
+  LORE: {
+    garden: ['庭院里来了几位不请自来的客人，先热热身吧。', 'petals'], wisteria: ['花瓣落得越密，暗处的眼睛就越多。', 'petals'], forest: ['林子深处很安静，安静得不像有好事。', 'motes'], dusk: ['夕阳照着断柱，守在这里的东西还没有睡。', 'fire'], moon: ['满月升起时，那道门会自己打开。', 'stars'],
+    desert: ['风停的时候，沙子下面有东西在动。', 'motes'], swamp: ['别碰发光的水，也别相信会笑的蘑菇。', 'motes'], peak: ['雷落在冰上，整座山都会亮起来。', 'stars'], abyss: ['往下走，光会一点一点被海水吃掉。', 'motes'], throne: ['王座上的那一位，已经等你很久了。', 'fire'], gacha: ['没有尽头的星海，看看你能走多远。', 'stars'],
+  },
+  foes(s) { return [...new Set((s.endless ? G.POOL.slice(-6) : s.w).flat())].sort((a, b) => (G.FOE[b].boss || 0) - (G.FOE[a].boss || 0) || G.FOE[b].hp - G.FOE[a].hp); },
+  // 哪些属性打这一关占便宜：能克制的敌人越多越靠前，首领算两份
+  good(s) { const n = {}; for (const id of (s.endless ? [] : s.w.flat())) for (const e in G.BEAT) if (G.BEAT[e].includes(G.FOE[id].el)) n[e] = (n[e] || 0) + (G.FOE[id].boss ? 3 : 1); return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 4); },
+  enter(r, o = {}) {
+    const d = Save.d; this.r = r; this.tier = Road.open(d.tier) ? d.tier : 0; this.N = Road.last + 2; this.cam = this.to = 0; this.v = 0; this.drag = null; this.hot = 0;
+    r.innerHTML = `<div class="mp-c far" aria-hidden="true"><i></i><i></i><i></i></div><div class="mp-v"><div class="mp-t"></div></div><div class="mp-c near" aria-hidden="true"><i></i><i></i><i></i></div>` + topbar('选择关卡') + `<div class="tiers">${G.TIER.map((t, i) => `<button data-t="${i}">${t.n}</button>`).join('')}</div>
+      <button class="mp-a l h-rd" aria-label="上一关">${ic('back')}</button><button class="mp-a r h-rd" aria-label="下一关">${ic('back')}</button><button class="mp-in"></button><aside class="mp-i"></aside>`;
+    wire(r); r.style.setProperty('--cl1', `url("${Pack.url('cloud1')}")`); r.style.setProperty('--cl2', `url("${Pack.url('cloud2')}")`); Stage.clear(); Clock_reset(); this.view = $('.mp-v', r); this.track = $('.mp-t', r);
+    $$('.tiers button', r).forEach((b, i) => b.onclick = () => { if (!Road.open(i)) { Snd.play('deny'); App.toast(`通关${G.TIER[i - 1].n} ${G.NO(G.GATE)} 后开放`); return; } if (i === this.tier) return; Snd.play('click'); this.tier = d.tier = i; Save.put(); if (Trail.on) { const th = Trail.th; this.build(th); this.cam = this.to; Trail.my = {}; Trail.open(this, th, { cut: 1 }); } else this.build(this.sel, 1); });
+    $('.mp-a.l', r).onclick = () => this.step(-1); $('.mp-a.r', r).onclick = () => this.step(1); this.bind();
+    // 一进来就停在该打的那一关
+    let i = 0; const [nt, ni] = Road.next(); if (nt === this.tier) i = this.isle(ni); else while (i < Road.last && d.best[this.tier * 10 + i]) i++; // 刚打完一关回来：直接回到那个主题的地图上，打赢了就让队长走到下一关
+    const F = App.from === 'fight' && App.scr.fight.b, x = F ? G.STAGE.indexOf(F.S) : -1; if (x >= 0) i = this.isle(x); this.build(i); this.cam = this.to; this.loop(); $('.back', r).onclick = () => Trail.on ? Trail.close() : App.go('home'); $('.mp-in', r).onclick = () => this.into();
+    if (x >= 0 && !G.STAGE[x].endless) { const s = G.STAGE[x], win = F.over === 'win', nx = win && s.no < G.PER && !Road.star(this.tier, G.AT(s.th, s.no + 1)); Trail.open(this, s.th, { cut: 1, no: nx ? s.no + 1 : s.no, from: nx && Road.at(this.tier, s.th) === s.no + 1 ? s.no : 0 }); }
+  },
+  // 走进选中的主题
+  into() { const i = this.sel; if (i > Road.last) return; if (!Road.ok(this.tier, i)) { Snd.play('deny'); App.toast(`先通关 ${G.NO(Road.pre(i))}`); return; } Trail.open(this, i); },
+  isle: i => G.STAGE[i].endless ? i : G.STAGE[i].th,
+  at() { return this.sel > Road.last ? this.sel : G.AT(this.sel, this.no); },
+  /* ---------- 画岛和星路 ---------- */
+  build(sel, swap) {
+    const d = Save.d, t = this.tier, seen = d.seen.road || (d.seen.road = {}), T = this.track; Pack.tex('sky' + t).then(() => { if (App.cur === 'map' && this.tier === t) Stage.setBg('sky' + t, .7); }); this.r.dataset.t = t; $$('.tiers button', this.r).forEach((b, i) => { b.className = `t${i} ${i === t ? 'on' : ''} ${Road.open(i) ? '' : 'lock'}`; });
+    const I = G.STAGE.slice(0, this.N), ok = I.map((_, i) => Road.ok(t, i)), top = Math.max(...ok.map((q, i) => q && !G.STAGE[i].endless ? i : 0)), was = seen[t] == null ? top : seen[t], done = i => !!d.best[t * 10 + i], [nt, nx] = Road.next(), ni = this.isle(nx); if (was !== top) { seen[t] = top; Save.put(); } else if (seen[t] == null) seen[t] = top;
+    const P = i => [i * this.GAP, this.Y[i] + 96], seg = i => { const [a, b] = P(i), [c, e] = P(i + 1), m = (c - a) * .5; return `M${a} ${b}C${a + m} ${b + 46} ${c - m} ${e + 46} ${c} ${e}`; }, n = this.N - 1;
+    T.innerHTML = `<svg class="mp-p" viewBox="-300 0 ${n * this.GAP + 600} 1080" style="left:calc(-300*var(--u));width:calc(${n * this.GAP + 600}*var(--u))" fill="none">${Array.from({ length: n }, (_, i) => { const on = i < n - 1 ? done(i) : done(n - 1); return `<path class="a" d="${seg(i)}"/>` + (on ? `<path class="b" d="${seg(i)}"/><path class="c" d="${seg(i)}"/>` : ''); }).join('')}</svg>` + I.map((s, i) => {
+      const fresh = ok[i] && i > was && i <= top; return `<button class="sg ${ok[i] ? '' : 'lock'} ${fresh ? 'fresh' : ''} ${s.endless ? 'endl' : ''} ${nt === t && ni === i ? 'next' : ''}" data-i="${i}" style="left:calc(${P(i)[0]}*var(--u));top:calc(${this.Y[i]}*var(--u))" aria-label="${s.n}"><span class="mp-fl" style="animation-delay:-${(i * 1.37 % 5).toFixed(2)}s"><i class="ha"></i><img class="is" src="${Pack.url('is_' + (s.endless ? 'star' : s.bg))}" alt="" draggable="false"><i class="fg"></i></span><span class="pl"><u>${s.endless ? '∞' : i + 1}</u><b>${s.n}</b>${s.endless ? `<em>${d.endless ? `最远第 ${d.endless} 波` : '一波比一波强'}</em>` : `<em class="mp-st"><span class="stars"><b></b></span>${Road.sum(t, i)}/${G.PER * 3}</em>`}</span></button>`; }).join('');
+    $$('.sg', T).forEach(b => b.onclick = () => { if (this.moved) return; const i = +b.dataset.i; if (i > Road.last) { if (i !== this.sel) { Snd.play('click'); this.pick(i); } else this.go(); return; } if (i !== this.sel) this.pick(i); this.into(); });
+    this.I = $$('.sg', T); $$('.fresh', T).forEach(b => setTimeout(() => { if (!b.isConnected) return; Snd.play('buff', { vol: .6 }); b.classList.remove('fresh'); }, 700)); if (swap) { T.classList.remove('sw'); void T.offsetWidth; T.classList.add('sw'); } this.sel = -1; this.pick(sel);
+  },
+  /* ---------- 选中一关：镜头移过去，右边换情报 ---------- */
+  pick(i, no) { i = Math.max(0, Math.min(this.N - 1, i)); this.to = i * this.GAP; this.v = 0; if (i === this.sel) { if (no && no !== this.no) { this.no = no; Trail.mark(); this.info(); } return; } this.sel = i; this.no = no || this.first(i); this.I.forEach((b, j) => b.classList.toggle('on', j === i)); $('.mp-a.l', this.r).disabled = !i; $('.mp-a.r', this.r).disabled = i === this.N - 1; Fx.ambient(this.LORE[G.STAGE[i].bg][1]); this.gate(); Trail.mark(); this.info(); },
+  step(n) { const i = Math.max(0, Math.min(this.N - 1, this.sel + n)); if (i === this.sel) return; Snd.play('draw', { vol: .7 }); this.pick(i); },
+  // 换到一座岛，默认选中该打的那一关，和首页写的一致；全打完了就选第一关
+  first(i) { return i > Road.last ? 1 : Road.at(this.tier, i) || 1; },
+  // 岛下面的「进入地图」：写着打通了几关
+  gate() { const q = $('.mp-in', this.r), i = this.sel, end = i > Road.last; q.classList.toggle('off', end); if (end) return; const n = Road.won(this.tier, i); q.innerHTML = Road.ok(this.tier, i) ? `<b>进入地图</b><span class="pg"><s style="width:${n / G.PER * 100}%"></s></span><small>通关 ${n}/${G.PER}</small>${ic('back')}` : `<small>${Road.pre(i) === null ? '先打通上一档难度的 ' + G.NO(G.GATE) : '先通关 ' + G.NO(Road.pre(i))}，这张地图就会打开</small>`; },
+  info() {
+    const d = Save.d, i = this.at(), s = G.STAGE[i], t = s.endless ? 0 : this.tier, ok = Road.ok(this.tier, i), p = s.t[t], P = Core.team(d), k = P / p[2], b = s.endless ? 0 : Road.star(t, i), L = this.foes(s), pre = Road.pre(i), ace = !s.endless && Trail.elite(s), boss = L.filter(x => G.FOE[x].boss), g = this.good(s), box = $('.mp-i', this.r), [w, c] = k >= 1.15 ? ['稳稳拿下', 'ok'] : k >= .95 ? ['势均力敌', 'mid'] : k >= .8 ? ['有点吃力', 'lo'] : ['非常危险', 'bad'];
+    box.innerHTML = `<div class="mi-p"><img class="bg" src="${Pack.url('bg_' + s.bg) || Pack.url('bg_gacha')}" alt="" draggable="false"><div class="mi-f ${boss.length > 1 ? 'many' : ''}">${L.slice(0, boss.length ? 3 : 5).map((x, j) => `<img class="${G.FOE[x].boss ? 'bs0' : ''}" src="${Pack.url('e_' + G.FOE[x].img)}" alt="${G.FOE[x].n}" style="--i:${j}" data-f="${x}" draggable="false">`).join('')}</div><span class="mi-n">${s.endless ? '无尽' : `第 ${G.NO(i)} 关`}</span>${boss.length ? `<span class="mi-b">首领 · ${s.endless ? '轮番登场' : G.FOE[boss[0]].n}</span>` : ace ? `<span class="mi-b mp-ace">精英 · ${G.FOE[ace].n}</span>` : ''}</div>
+      <h3>${s.n}${s.endless ? '' : `<small class="t${t}">${G.TIER[t].n}</small><span class="stars">${'<b></b>'.repeat(b)}${'<i></i>'.repeat(3 - b)}</span>`}</h3>${t === 3 && boss.length ? `<p class="mi-t mi-dp">${boss.map(x => `<b>${G.DEEP[x].n}</b>`).join('')}<span>${boss.length > 1 ? '点首领的画像，看各自的深渊机制' : G.DEEP[boss[0]].s}</span></p>` : `<p class="mi-t">${s.d || this.LORE[s.bg][0]}</p>`}
+      ${s.endless ? `<div class="mi-r"><span>最远纪录</span><b>${d.endless ? `第 ${d.endless} 波` : '还没有挑战过'}</b></div><div class="mi-r"><span>规则</span><b>一波强过一波，久战双方伤害升高</b></div>` : `<div class="mi-pw ${c}"><div><span>推荐战力</span><b>${p[2]}</b></div><div><span>我的战力</span><b>${P}</b></div><i><s style="width:${Math.min(100, k * 62).toFixed(1)}%"></s><q></q></i><em>${w}</em></div>
+      <div class="mi-r"><span>敌人怕</span><b class="el">${g.map(e => elm(e)).join('') || '没有明显弱点'}</b></div><div class="mi-r"><span>敌人</span><b>${s.w.length} 波</b><span>经验</span><b>${p[3]}</b></div>${Eco.stage(t, i)}<p class="mi-s">三颗星：通关、无人倒下、12 回合内打完</p>`}
+      <div class="mi-tm"><span>出战队伍</span><div>${d.team.map(q => `<button class="r-${G.HERO[q].r}" data-h="${q}" aria-label="${G.HERO[q].n}"><img src="${Pack.url('f_' + q)}" alt="" draggable="false">${elm(G.HERO[q].el, g.includes(G.HERO[q].el) ? 'hit' : '')}<small>${Grow.lv(d, q)}</small></button>`).join('')}${'<button class="no" data-go="team" aria-label="空位">＋</button>'.repeat(5 - d.team.length)}</div></div><div class="mi-go"><button class="btn w" data-go="team">编队</button><button class="btn go" ${ok && Loot.left(d, t, i) ? '' : 'disabled'}>${ok ? Loot.left(d, t, i) ? `${star4()}出战${star4()}` : '今天刷完了' : `先通关 ${G.NO(pre)}`}</button></div>`;
+    wire(box); $('.go', box).onclick = () => this.go(); $$('[data-set]', box).forEach(x => x.onclick = () => Eco.set(x.dataset.set, t)); $$('[data-h]', box).forEach(m => m.onclick = () => { Snd.play('click'); Detail(m.dataset.h, () => this.info()); }); $$('[data-f]', box).forEach(m => m.onclick = () => { Snd.play('click'); FoeDetail(m.dataset.f); }); box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
+  },
+  go() { const i = this.at(); if (!Road.ok(this.tier, i)) { Snd.play('deny'); App.toast(`先通关${G.STAGE[i].endless ? '普通' : ''} ${G.NO(Road.pre(i))}`); return; } if (!Loot.left(Save.d, this.tier, i)) { Snd.play('deny'); App.toast('这一关今天刷满 5 次了，明天再来'); return; } App.go('fight', { stage: i, tier: this.tier }); },
+  /* ---------- 操作：鼠标拖、手指滑、滚轮、方向键 ---------- */
+  bind() {
+    const v = this.view, end = () => { const g = this.drag; if (!g) return; this.drag = null; v.classList.remove('dr'); if (this.moved) { setTimeout(() => { this.moved = 0; }, 30); const fly = performance.now() - g.t > 90 ? 0 : g.v * 260, i = Math.round((this.cam + fly) / this.GAP), k = Math.max(0, Math.min(this.N - 1, i)); if (k !== this.sel) Snd.play('draw', { vol: .6 }); this.pick(k); } };
+    v.onpointerdown = e => { if (e.button) return; const [x] = App.pt(e); this.moved = 0; this.drag = { id: e.pointerId, x0: x, x, c: this.cam, t: performance.now(), v: 0 }; };
+    this.pm = e => { if (Trail.on) { Trail.move(e); return; } const g = this.drag; if (!g || e.pointerId !== g.id) return; if (e.pointerType === 'mouse' && !(e.buttons & 1)) { end(); return; } const [x] = App.pt(e), n = performance.now(), dt = Math.max(1, n - g.t); if (!this.moved && Math.abs(x - g.x0) > 10) { this.moved = 1; v.classList.add('dr'); } if (this.moved) { let c = g.c - (x - g.x0); const M = (this.N - 1) * this.GAP; if (c < 0) c *= .35; if (c > M) c = M + (c - M) * .35; this.cam = this.to = c; g.v += ((g.x - x) / dt - g.v) * Math.min(1, dt / 40); } g.x = x; g.t = n; };
+    this.pu = e => { if (Trail.on) { Trail.up(e); return; } if (this.drag && e.pointerId === this.drag.id) end(); };
+    this.wh = e => { if ($('.modal') || e.target.closest('.mp-i') && $('.mp-i').scrollHeight > $('.mp-i').clientHeight + 2) return; e.preventDefault(); if (Trail.on) { Trail.wheel(e); return; } const n = performance.now(), q = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (n - (this.wt || 0) > 260) this.wa = 0; this.wt = n; this.wa = (this.wa || 0) + q; if (Math.abs(this.wa) >= 40 && n - this.hot > 130) { this.hot = n; this.step(Math.sign(this.wa)); this.wa = 0; } };
+    this.kd = e => { if ($('.modal')) return; const k = { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1 }[e.key]; const u = { ArrowUp: -1, ArrowDown: 1, w: -1, s: 1 }[e.key]; if (Trail.on) { if (k || u) { e.preventDefault(); Trail.hop(k || -u); } else if (e.key === 'Enter' && !e.repeat && !e.altKey) { e.preventDefault(); this.go(); } else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); Trail.close(); } return; } if (k) { e.preventDefault(); this.step(k); } else if ((u === -1 || e.key === 'Enter') && !e.repeat && !e.altKey) { e.preventDefault(); this.sel > Road.last ? this.go() : this.into(); } };
+    addEventListener('pointermove', this.pm); addEventListener('pointerup', this.pu); addEventListener('pointercancel', this.pu); addEventListener('wheel', this.wh, { passive: false }); addEventListener('keydown', this.kd);
+  },
+  // 每帧：镜头滑向目标；离中间越近的岛越大越亮；远近两层云错开移动
+  loop() {
+    let l = performance.now(); const go = n => {
+      if (App.cur !== 'map' || !this.r) { this.raf = 0; return; } this.raf = requestAnimationFrame(go); const dt = Math.min(.05, (n - l) / 1000); l = n; if (Trail.on) return; if (!this.drag || !this.moved) { const g = this.to - this.cam; if (Math.abs(g) < .2) this.cam = this.to; else this.cam += g * (1 - Math.exp(-dt * 8)); }
+      if (this.cam === this.lc && App.W === this.lw) return; this.lc = this.cam; this.lw = App.W; const z = App.z, cx = this.mid(), M = (this.N - 1) * this.GAP; this.track.style.transform = `translate3d(${((cx - this.cam) * z).toFixed(2)}px,0,0)`; this.I.forEach((b, i) => { const q = Math.min(1, Math.abs(i * this.GAP - this.cam) / 1100), k = 1.18 - .42 * q ** .8; b.style.transform = `translate(-50%,-50%) scale(${k.toFixed(3)})`; b.style.zIndex = 20 - Math.round(q * 10); });
+      const f = $$('.mp-c', this.r); f[0].style.transform = `translate3d(${(-this.cam * .22 * z).toFixed(2)}px,0,0)`; f[1].style.transform = `translate3d(${(-this.cam * 1.35 * z).toFixed(2)}px,0,0)`; Stage.bgx = .06 + .88 * Math.max(0, Math.min(1, this.cam / M));
+    }; this.lc = null; this.raf = requestAnimationFrame(go);
+  },
+  mid() { const p = $('.mp-i', this.r); return (App.W - (p ? p.offsetWidth / App.z + 60 : 0)) / 2; },
+  fit() { this.lc = null; Trail.fit(); },
+  leave() { Trail.leave(); cancelAnimationFrame(this.raf); this.raf = 0; removeEventListener('pointermove', this.pm); removeEventListener('pointerup', this.pu); removeEventListener('pointercancel', this.pu); removeEventListener('wheel', this.wh); removeEventListener('keydown', this.kd); this.r = null; Stage.bgx = null; Fx.ambient(null); },
+};

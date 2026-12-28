@@ -1,0 +1,10 @@
+/* 独立网页版的「加到主屏幕」说明卡。盖在整个页面上，不跟着游戏画面转向，竖着横着都能看 */
+.wb-app [data-t=full]{display:none}
+.wb{position:fixed;inset:0;z-index:50;display:flex;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:#060a26d9;color:#f3ead2;font-size:16px;line-height:1.5}
+.wb-c{margin:auto;width:100%;max-width:420px;padding:22px;border-radius:14px;background:linear-gradient(165deg,#2a3263,#161c42 60%,#262b58);box-shadow:inset 0 0 0 1.5px #e3c486aa,0 12px 40px #000a}
+.wb-h{display:flex;align-items:center;gap:14px}.wb-h img{flex:none;width:64px;height:64px;border-radius:14px;box-shadow:0 0 0 1.5px #e3c486}.wb-h b{font-size:21px;font-weight:800;letter-spacing:.06em;color:#ffeec4}.wb-h p{margin:2px 0 0;color:#d5daf5}
+.wb ol{margin:18px 0 14px;padding:0;list-style:none;counter-reset:n}.wb li{position:relative;margin:0 0 12px;padding-left:38px;counter-increment:n}.wb li::before{content:counter(n);position:absolute;left:0;top:-1px;width:26px;height:26px;border-radius:50%;text-align:center;font-weight:800;line-height:26px;color:#3b2505;background:linear-gradient(#ffeebd,#d9a951)}
+.wb li svg{width:22px;height:22px;margin:-4px 2px;vertical-align:middle;color:#7fc4ff}.wb li small{display:block;font-size:14px;color:#aab3e0}
+.wb-n{margin:0 0 18px;font-size:14px;color:#ffdf94}
+.wb button{display:block;width:100%;min-height:48px;border:0;border-radius:24px;font-family:inherit;font-size:17px;font-weight:800;color:#28305c;background:linear-gradient(#fff,#e0e8ff);cursor:pointer}
+@media (orientation:landscape) and (max-height:500px){.wb{font-size:15px}.wb-c{max-width:700px;padding:16px 20px;display:grid;grid-template-columns:1fr 1.15fr;gap:0 24px;align-items:center}.wb ol{grid-column:2;grid-row:1/4;margin:0}.wb-n{margin:12px 0}.wb button{min-height:44px}}
