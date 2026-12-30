@@ -106,6 +106,7 @@ async function FoeDetail(id) {
 App.scr.team = {
   need: ['cast', 'cast2'],
   enter(r, o) {
+    Snd.music('home');
     this.r = r; this.pick = null; this.min = 0; this.bk = this.home(o); const tab = o.tab === 'bag' || this.start === 'bag' ? 'bag' : 'hero'; this.start = '';
     r.innerHTML = topbar('队伍') + `<div class="seg sq-tab"><button data-tab="hero">角色</button><button data-tab="bag">装备背包</button></div><div class="tl"><button class="btn w" data-a>一键最强</button><button class="btn w" data-e>一键穿戴</button><button class="btn" data-g>出战</button></div>
       <div class="sq-pg"><section class="sq-top"><div class="sq-ps"><small>队伍战力</small><b></b></div><div class="sq-seats"></div><div class="sq-hint"></div></section>

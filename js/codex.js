@@ -8,6 +8,7 @@ App.scr.codex = {
   // 每个标签的进度：[得到的, 一共]；怪物不用收集，只写有几种
   count(t) { const d = Save.d; return t === 'hero' ? [Object.keys(d.own).length, Object.keys(G.HERO).length] : t === 'gear' ? [Gear.seenN(d), Object.keys(G.SET).length * 15] : t === 'foe' ? [0, Object.keys(G.FOE).length] : [G.BOND.filter(q => q.m.every(k => d.own[k])).length, G.BOND.length]; },
   enter(r, o) {
+    Snd.music('home');
     this.r = r; if (o.tab) this.tab = o.tab; r.innerHTML = topbar('图鉴') + `<nav class="cx-tb">${this.TABS.map(([k, n]) => { const [a, b] = this.count(k); return `<button data-t="${k}"><b>${n}</b><small>${k === 'foe' ? `${b} 种` : `${a} / ${b}`}</small></button>`; }).join('')}</nav><section class="cx-pg"></section>`;
     wire(r); Stage.clear(); Clock_reset(); Stage.setBg('bg_home', .4); Fx.ambient('petals'); const f = App.from, bk = f && !['codex', 'fight', 'gacha', 'home'].includes(f) && App.scr[f] ? f : 'home'; if (f !== 'codex') this.bk = bk; $('.top .back', r).onclick = () => App.go(this.bk || 'home', this.bk === 'map' ? { at: App.scr.map.mem } : {});
     $$('.cx-tb button', r).forEach(b => b.onclick = () => { if (b.dataset.t === this.tab) return; Snd.play('click'); this.show(b.dataset.t); }); this.y = {}; this.show(this.tab);
