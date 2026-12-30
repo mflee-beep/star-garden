@@ -24,7 +24,20 @@ const Snd = {
   duck(on) { this.dk = on; this.vol(); },   // 有人说话时，音乐和音效让一让。hush：合击演出时音乐先收到没声
   dec(n) { if (this.buf[n]) return this.buf[n]; const d = Pack.get(n); if (!d || !this.ctx) return Promise.resolve(null); const b = atob(d), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return this.buf[n] = new Promise(r => { try { const p = this.ctx.decodeAudioData(u.buffer, r, () => r(null)); if (p && p.catch) p.catch(() => r(null)); } catch (e) { r(null); } }); },
   play(n, o = {}) { if (!this.ctx || Save.d.sfx <= 0) return; if (!Pack.get('s_' + n)) { if (Pack.get('s_' + n + '1')) n += 1 + Math.floor(Math.random() * 2); else return; } const t = this.ctx.currentTime; if (t - (this.last[n] || -1) < .04) return; this.last[n] = t; this.dec('s_' + n).then(b => { if (!b) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (.97 + Math.random() * .06); g.gain.value = o.vol == null ? 1 : o.vol; s.connect(g); g.connect(this.gs); s.start(); }); },
-  music(n) { this.want = n; if (!this.ctx) return; const c = this.ctx, old = this.cur; if (old && old.n === n) return; if (old) { old.g.gain.setTargetAtTime(0, c.currentTime, .35); setTimeout(() => { try { old.s.stop(); } catch (e) { } if (App.real && (!this.cur || this.cur.n !== old.n)) delete this.buf['bgm_' + old.n]; }, 1800); } this.cur = null; if (!n) return; const g = c.createGain(); g.gain.value = 0; g.connect(this.gm); const me = this.cur = { n, g, s: { stop() { } } }; Pack.load('bgm_' + n).then(() => this.dec('bgm_' + n)).then(b => { if (!b || this.cur !== me) { if (this.cur === me) this.cur = null; return; } const s = c.createBufferSource(), L = Pack.get('loop_' + n); s.buffer = b; s.loop = true; s.loopStart = 0.05; s.loopEnd = Math.min(b.duration, 0.05 + L); s.connect(g); s.start(0, .05); me.s = s; g.gain.setTargetAtTime(1, c.currentTime, .5); }).catch(() => { }); },
+  // 战斗曲和首领曲都是每分钟 150 拍：[第一个重拍在第几秒, 一小节几秒]。换曲子时要一起改，循环长度必须是整小节
+  BEAT: { battle: [0.021, 1.6], boss: [0, 1.6] },
+  fade(o, t, q) { const c = this.ctx, n = c.currentTime; o.g.gain.cancelScheduledValues(n); o.g.gain.setTargetAtTime(0, t || n, q || .35); setTimeout(() => { try { o.s.stop(); } catch (e) { } if (App.real && (!this.cur || this.cur.n !== o.n)) delete this.buf['bgm_' + o.n]; }, (t ? t - n : 0) * 1000 + 1800); },
+  // 两首都有拍子时，旧的先继续放，等新的准备好，在下一个重拍换过去；其他照旧淡出再淡入
+  music(n) {
+    this.want = n; if (!this.ctx) return; const c = this.ctx, old = this.cur; if (old && old.n === n) return;
+    const A = old && old.t0 != null && this.BEAT[old.n], B = this.BEAT[n], join = !!(A && B); if (old) { if (old.prev) this.fade(old.prev); if (!join) this.fade(old); } this.cur = null; if (!n) return;
+    const g = c.createGain(); g.gain.value = 0; g.connect(this.gm); const me = this.cur = { n, g, s: { stop() { } }, prev: join ? old : null }, fail = () => { if (this.cur === me) this.cur = me.prev; };
+    Pack.load('bgm_' + n).then(() => this.dec('bgm_' + n)).then(b => {
+      if (!b || this.cur !== me) return fail(); const s = c.createBufferSource(), L = Pack.get('loop_' + n), now = c.currentTime; s.buffer = b; s.loop = true; s.loopStart = 0.05; s.loopEnd = Math.min(b.duration, 0.05 + L); s.connect(g); me.s = s;
+      if (!join) { s.start(0, .05); me.t0 = now; g.gain.setTargetAtTime(1, now, .5); return; }
+      const w = (A[0] - (now + .08 - old.t0)) % A[1], t = now + .08 + (w + A[1]) % A[1]; s.start(t, .05 + B[0]); me.t0 = t - B[0]; g.gain.setValueAtTime(1, t); this.fade(old, t, .07); setTimeout(() => { me.prev = null; }, (t - now) * 1000 + 400);
+    }).catch(fail);
+  },
 };
 /* ---------- 存档：本机保存；在 claude.ai 上打开时再同步到自己的账号，电脑和手机共用 ---------- */
 const Save = {
