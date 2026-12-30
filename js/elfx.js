@@ -73,7 +73,7 @@ const Elfx = (() => {
     const t0 = S.Clock.t, cap = ult ? 2.6 : 1.2; (async () => { await wait(ult ? .45 : .12); while (live && S.Clock.t - t0 < cap) { mote(el, a, z0 * (ult ? 1.25 : 1), c); await wait(S.lite ? .16 : .1); } })();
     const land = i => {
       const t = T[i] || T[0]; if (!t) return; const now = S.Clock.t, dl = Math.max(0, last + .04 - now); last = now + dl; const m = mid(t), g = t.y + (t.dy || 0), big = t.u.at && t.u.at.big ? 1.3 : 1;
-      me.n++; if (!n++) { const s = SND[el]; Snd.play(s[0], { vol: ult ? .4 : .28, rate: s[1] }); }
+      me.n++; if (!n++) { const s = SND[el]; Snd.play(s[0], { vol: ult ? .4 : .28, rate: s[1], el }); }
       if (pal(t)) return soft(el, m.x, g, t.h, z0 * (ult ? 1.25 : .95), c, Math.min(dl, .3)); if (n > 6) return; HIT[el](m.x, m.y, g, z * big, c, Math.min(dl, .3));
       if (ult && n === 1) { const k = NU[h.r], X = T.reduce((q, w) => q + w.x, 0) / T.length, Y = T.reduce((q, w) => q + w.y, 0) / T.length, w = new Set(T).size > 1 ? 330 : 250; for (let j = 0; j < k; j++) { const th = (j + .5) / k * TAU, x = X + Math.cos(th) * w, y = Y + Math.sin(th) * w * til(); HIT[el](x, y - 150, y, z * .66, c, .2 + j * .1); } }
     };
