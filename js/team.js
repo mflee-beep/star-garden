@@ -52,7 +52,7 @@ async function Detail(id, after, o = {}) {
     $$('[data-u]', inf).forEach(b => b.onclick = () => { const r = Grow.raise(d, hid, +b.dataset.u); if (!r) { Snd.play('deny'); return; } used = 1; Save.put(); Snd.play('buff', { vol: .8 }); const y = inf.scrollTop; paint(hid); inf.scrollTop = y; inf.classList.add('still'); $('.lvb', inf).classList.add('pop'); });
   };
   // 立绘下方的一句话：满级的说满级或日常，其他的说初见或日常
-  const voice = hid => { const L = G.SAY[hid]; if (!L) return; const q = el('<q class="vb-dt"></q>'); q.textContent = L[Math.random() < .5 ? 7 : d.own[hid] && Grow.lv(d, hid) >= G.LV.max ? 6 : 0]; picBox.appendChild(q); };
+  const voice = hid => { const L = G.SAY[hid]; Voice.stop(); if (!L) return; const q = el('<q class="vb-dt"></q>'), k = Math.random() < .5 ? 7 : d.own[hid] && Grow.lv(d, hid) >= G.LV.max ? 6 : 0; q.textContent = L[k]; picBox.appendChild(q); Voice.say(hid, Voice.AT[k]); };
   // 原地切换到上一个（-1）或下一个（1）角色：等新素材解码完再替换内容，不关弹窗、不闪黑，连点时只落最后一次
   const go = async dir => {
     if (closed || !m.isConnected || list.length <= 1) return;
@@ -89,7 +89,7 @@ async function Detail(id, after, o = {}) {
     go(dir);
   };
   addEventListener('keydown', onKey);
-  paint(id); DV.fit(inf); m.onclose = () => { if (closed) return; closed = 1; removeEventListener('keydown', onKey); if (used && after) after(); }; return m;
+  paint(id); DV.fit(inf); m.onclose = () => { if (closed) return; closed = 1; Voice.stop(); removeEventListener('keydown', onKey); if (used && after) after(); }; return m;
 }
 /* 怪物详情：数值按图鉴原始值显示，写明被哪些属性克制、在哪些关卡出现 */
 async function FoeDetail(id) {

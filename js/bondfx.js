@@ -122,6 +122,7 @@ const BondFx = (() => {
       for (let i = 0; i < n; i++) { wait(i * .1).then(() => { Snd.play('swing_big', { vol: .6, rate: 1 + i * .12 }); K.tween(Q[i], { v: 0 }, .2, E.out).then(() => { S.shake(20); const x = PL[i].x; S.burst(N(10), () => ({ raw: 1, cell: cell('q_streak'), x: R(x - 300, x + 300), y: R(top, top + VH), vx: (PL[i].from[0] || .3) * -1800, vy: PL[i].from[1] * -1800, face: 1, l: .3, s0: R(20, 40), s1: 8, st: 9, c: el0[i].c, k: 1, a: .8, z: 4 })); }); }); }
       wait(.2 + n * .1).then(() => { flash('#ffffff', .55, .22); });
       const z = App.z, t = text(`<div class="bx ${n > 2 ? 'bx3' : 'bx2'}" style="--a:${F.c[1]};--b:${F.c[3]}">${M.map((u, i) => `<q class="bx-q bx-q${i}" style="left:${(PL[i].x + (n > 2 ? 0 : i ? 40 : -40)) * z}px;--w:${(n > 2 ? W / 3 - 70 : W / 2 - 170) * z}px;--dl:${.32 + i * .16}s"><small>${u.n}</small>${d.cry[i]}</q>`).join('')}<div class="bx-n"><small>羁绊合击</small><b>${[...d.n].map((x, i) => `<i style="--i:${i}">${x}</i>`).join('')}</b></div></div>`);
+      M.forEach((u, i) => { if (Voice.HAS[u.id]) wait(.3 + i * .16).then(() => { if (!o.over()) Voice.say(u.id, 'c_' + d.id); }); });
       await wait(.62); Snd.play('hit_ult', { vol: .75, rate: 1.05 }); S.stop(.05); S.shake(26); own('q_flare', W / 2, cy + 40, 1500, .5, { c: F.c[1], k: 1, z: 4, from: .3 }); ring(W / 2, cy + 40, 900, F.c, { z: 4 }); bits(W / 2, cy + 40, 26, 900, F, { zo: 4, z: 1.2, w: 200, h: 60 });
       await wait(n > 2 ? 1.6 : 1.3);   // 立绘多停一会儿，每人那句话都看得完
       // 拼板向两边劈开，露出战场
@@ -223,8 +224,8 @@ const BondFx = (() => {
     /* ---------- 开战对白 ----------
        同一组说过以后，隔 8 场才再说一次。几组都凑齐时先说人多的 */
     async function open(L) {
-      cnt++; const q = L.filter(b => said[b.d.id] == null || cnt - said[b.d.id] >= 8).sort((a, b) => (b.d.big || 0) - (a.d.big || 0) || b.M.length - a.M.length)[0]; if (!q || o.over() || o.quit()) return false; said[q.d.id] = cnt; let go = 1, wake = null; const off = tap(1, () => { go = 0; if (wake) wake(); });
-      for (const [id, s] of q.d.open) { const u = q.M.find(m => m.id === id); if (!go || o.over() || o.quit() || !u) break; const n = o.bubble(u, s), a = act(u); if (a && !a.dying) { a.ol = .8; a.oc = [1, .92, .6]; } await Promise.race([wait((K.speed > 1.5 ? 1 : 1.35) * Math.max(.3, K.speed)), new Promise(r => { wake = r; })]); if (a) a.ol = 0; if (n) n.remove(); } off(); return true;
+      cnt++; const q = L.filter(b => said[b.d.id] == null || cnt - said[b.d.id] >= 8).sort((a, b) => (b.d.big || 0) - (a.d.big || 0) || b.M.length - a.M.length)[0]; if (!q || o.over() || o.quit()) return false; said[q.d.id] = cnt; let go = 1, wake = null; const off = tap(1, () => { go = 0; Voice.stop(); if (wake) wake(); });
+      for (const [id, s] of q.d.open) { const u = q.M.find(m => m.id === id); if (!go || o.over() || o.quit() || !u) break; const sec = Voice.say(id, 'o_' + q.d.id), n = o.bubble(u, s, Math.max(2300, sec * 1000 + 300)), a = act(u); if (a && !a.dying) { a.ol = .8; a.oc = [1, .92, .6]; } await Promise.race([wait((K.speed > 1.5 ? 1 : Math.max(1.35, sec + .15)) * Math.max(.3, K.speed)), new Promise(r => { wake = r; })]); if (a) a.ol = 0; if (n) n.remove(); } off(); return true;
     }
     const tools = { add, own, grow, ring, bits, pillar, seal, hitf, flash, cen, cam, camBack, every, hud, text, wipe, pose, bake, free, cell, N, E, R, pick, TAU, S, K, wait, mid, act, num, live, til, FX };
     if (window.BondVow && root() && Save.d.team && Bond.of(Save.d.team).some(q => q.big)) window.BondVow.ready();
@@ -253,7 +254,7 @@ const BondVow = (() => {
   const ready = () => { for (const n of ['bd_fx']) Pack.load(n).catch(() => { }); };
   // 图先缩到够用的大小再交给显卡，手机上小得多。用完就删
   async function big(key, name, W, bg) { if (!has(name)) return 0; try { const im = await Pack.img(name), z = Math.min(1, W / im.naturalWidth), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * z); c.height = Math.round(im.naturalHeight * z); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); S.upload(key, c); if (!bg) S.sheet(key, key, 1); S.tex[key].img = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }); const r = c.width / c.height; c.width = c.height = 0; return r; } catch (e) { return 0; } }
-  const mute = v => { duck = v; if (!Snd.ctx || !Snd.gm) return; if (v) Snd.gm.gain.setTargetAtTime(0, Snd.ctx.currentTime, .06); else Snd.vol(); };   // 音乐只是压到没声，不重新载入
+  const mute = v => { duck = v; Snd.hush = v; Snd.vol(); };   // 音乐只是压到没声，不重新载入
   const free = () => { for (const p of pins) p.l = 0; pins = []; if (V) { S.remove(V); try { V.free(); } catch (e) { } V = null; } for (const k of TX) S.drop(k); if (duck) mute(0); };
   async function play(x) {
     const { t, api: o, F } = x, { add, own, grow, ring, bits, pillar, flash, cen, cam, camBack, every, hud, text, wipe, bake, free: freeP, cell, N, R, pick, K, wait, act } = t, W = App.W, VH = S.VH, top = 540 - VH / 2, U = VH / 1080, KN = x.L[0], LY = x.L[1], LU = x.L[2], three = [KN, LY, LU], all = t.live(), rest = all.filter(a => !three.includes(a)), T = x.T, BG = S.bg.b, til = t.til();
@@ -284,7 +285,7 @@ const BondVow = (() => {
       const panel = (key, d) => { const q = { v: 1 }; const p = S.tex[key] ? pin({ cell: key, z: 3, k: 0, s0: H, s1: H, st: pw / H }, (p, u) => { p.x = d.x + d.d * (q.v * W * .75 - Math.min(1, u) * 22); p.y = 540; p.a = 1; }) : null; K.tween(q, { v: 0 }, .13, E.out).then(() => { S.shake(34); }); return p; };
       const cut = () => { solid('#ffffff', 1, .2, { fin: .01, fout: .1 }); add({ cell: 'spark', x: W / 2, y: 540, l: .3, s0: W * 1.5, s1: W * 2, sy: .1, r: -.62, c: '#ffffff', k: 1, a: 1, z: 4, fout: .3 }); };
       const scene = async (i, bg, d, fn) => {
-        await next; if (dead()) return; const [a, sd, key] = SET[i], q = side[sd]; if (i < 2) next = ready1(i + 1); cut(); show([]); S.setBg(S.tex[bg] ? bg : BG, .01); dim(...d); S.cam.z = 1.14; camBack(1.1); const cx = sd === 'R' ? W * .26 : W * .74, L = fn(cx); thunder(1, .62 + i * .06); Snd.play('swing_big', { vol: .9, rate: .8 }); const p = panel(key, q); say(a.u, cry(a.u), sd === 'R' ? 'l' : 'r'); await wait(1.08); if (p) p.l = 0; S.drop(key); off(L, .05);
+        await next; if (dead()) return; const [a, sd, key] = SET[i], q = side[sd]; if (i < 2) next = ready1(i + 1); cut(); show([]); S.setBg(S.tex[bg] ? bg : BG, .01); dim(...d); S.cam.z = 1.14; camBack(1.1); const cx = sd === 'R' ? W * .26 : W * .74, L = fn(cx); thunder(1, .62 + i * .06); Snd.play('swing_big', { vol: .9, rate: .8 }); const p = panel(key, q); say(a.u, cry(a.u), sd === 'R' ? 'l' : 'r'); Voice.say(a.u.id, 'c_vow'); await wait(1.08); if (p) p.l = 0; S.drop(key); off(L, .05);
       };
       if (!filmed) {
       // 灵羽：圣树秘境，根须破土，女神升起

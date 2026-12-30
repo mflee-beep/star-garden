@@ -42,7 +42,7 @@ const SaveCode = (() => {
   const join = (me, c) => {
     const a = far(c) >= far(me) ? c : me, b = a === c ? me : c, r = JSON.parse(JSON.stringify(a)); for (const k in b.own) r.own[k] = Math.max(r.own[k] || 0, b.own[k]); for (const k in b.lv) { const p = r.lv[k], q = b.lv[k]; if (!p || q[0] > p[0] || q[0] === p[0] && q[1] > p[1]) r.lv[k] = q.slice(); }
     for (const k in b.best) r.best[k] = Math.max(r.best[k] || 0, b.best[k]); r.pool = Math.max(a.pool, b.pool); for (const k in b.brk) r.brk[k] = Math.max(r.brk[k] || 0, b.brk[k]); r.sr = { ...b.sr, ...a.sr }; if (b.fp) r.fp = 1; if (b.gift) r.gift = 1; r.endless = Math.max(a.endless || 0, b.endless || 0); if (b.pulls > a.pulls) for (const k of ['pulls', 'pg', 'pr', 'pp', 'cnt']) r[k] = JSON.parse(JSON.stringify(b[k]));
-    if (me.rz) r.rz = me.rz; r.hist = me.hist; for (const k of ['mus', 'sfx', 'spd', 'auto']) r[k] = me[k]; r.seen = { ...c.seen, ...me.seen }; if (c.seen.box || me.seen.box) r.seen.box = { ...c.seen.box, ...me.seen.box }; Save.each(m => m.join(r, a, b)); delete r.bc; return Save.fix(r);
+    if (me.rz) r.rz = me.rz; r.hist = me.hist; for (const k of ['mus', 'sfx', 'vo', 'spd', 'auto']) r[k] = me[k]; r.seen = { ...c.seen, ...me.seen }; if (c.seen.box || me.seen.box) r.seen.box = { ...c.seen.box, ...me.seen.box }; Save.each(m => m.join(r, a, b)); delete r.bc; return Save.fix(r);
   };
   const day = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return t ? `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${z(d.getHours())}:${z(d.getMinutes())}` : ''; };
   const line = q => `角色 ${q.n} 名 · 最高 ${q.lv} 级 · 通关 ${q.st} 关 · 招募 ${q.pulls} 次`;
