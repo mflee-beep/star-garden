@@ -1,9 +1,10 @@
-/* 羁绊：指定的两三名角色同队就生效，成员攻击、生命提高；每人都放过一次大招后，自动放一次合击。只有资料和规则，不碰画面。
+/* 羁绊：指定的两三名角色同队就生效，成员攻击、生命提高；每人都放过一次大招后，自动放一次合击。普通关卡一场最多两次，第二次要成员再各放一次大招；
+   无尽试炼开场有一次，每打完五波恢复一次，不累积；星图远征一场一次。只有资料和规则，不碰画面。
    画面在 fight.js、bondfx.js，队伍页和图鉴在 bondui.js。放在 core.js 后面载入，core.js 里只留了几个小接口（找 Bond）。
    G.BOND 每组：id 编号（不改名，只往后加）、n 名字、m 成员、s 效果说明、open 开战对白、cry 合击时各人喊的话、sk 合击效果。
    sk 的倍数都乘「成员攻击力的平均」。打人：t 是 all 全体、rand 随机连打 hits 下、weak 血量比例最低的一个、rear 后排全部、prey 最耐打的一个（玩家点名的优先）；m 倍数、pierce 无视护盾、per 每个负面状态多几倍、det 点燃后引爆；st 加给挨打的人，foe 是不打人只加状态。
    队友：heal 回血、shield 护盾、full 回满、cl 净化、en 能量、ps 状态、revive 救起全部倒下的人 */
-G.BONDUP = .05;
+G.BONDUP = .05; G.BONDN = 2; G.BONDWAVE = 5;   // 成员加成；普通关卡一场几次；无尽试炼打完几波恢复一次
 G.BOND = [
   { id: 'dawn', n: '晨间值日', m: ['herb', 'linglan'], s: '全队获得护盾，并恢复生命', open: [['herb', '铃兰，草药晾温了，先喝完再举盾吧。'], ['linglan', '喝完了，杯子也洗好了。前面交给我。']], cry: ['药草到了，别怕！', '盾也到了，放心。'], sk: { shield: 2, heal: 1.6 } },
   { id: 'wing', n: '盾与羽', m: ['knight', 'lingyu'], s: '全队获得厚护盾，清除所有负面状态', open: [['lingyu', '风说前面来势不小，瑾虹，你别硬撑。'], ['knight', '有你在身后，再重的攻势我也接得住。']], cry: ['盾在，人就在！', '风过，阴霾散！'], sk: { shield: 3, cl: 1 } },
@@ -33,16 +34,20 @@ const Bond = {
   // 差一个人就凑齐的组：队伍页用来提示。own 给了就只算已经拥有的角色
   near(team, own) { const on = new Set(this.of(team).flatMap(q => [q.id, ...(q.over || [])])); return G.BOND.filter(q => !on.has(q.id)).map(q => ({ q, miss: q.m.filter(k => !team.includes(k)) })).filter(x => x.miss.length === 1 && (!own || own[x.miss[0]])); },
 };
-/* 战斗里的规则。b.bonds：这一场生效的组，每项 { d 资料, M 成员, got 放过大招的人, done 放过合击没有 } */
+/* 战斗里的规则。b.bonds：这一场生效的组，每项 { d 资料, M 成员, got 放过大招的人（放完一次合击就重新算）, done 用掉几次 } */
 Object.assign(Battle.prototype, {
+  // 每组最多用几次。S.tour 是星图远征，和无尽试炼一样手上只有一次，但不会恢复
+  bondMax() { return this.S.endless || this.S.tour ? 1 : G.BONDN; },
+  // 换波时叫一次：无尽试炼每打完五波，把用掉的还回来，成员要重新各放一次大招。没用掉的照旧，不累积
+  bondBack() { if (this.S.endless && this.wave && this.wave % G.BONDWAVE === 0) for (const q of this.bonds) if (q.done) { q.done = 0; q.got.clear(); } },
   // 能放的合击是第几组，没有就是 -1。成员要全部站着
-  wantBond() { return this.over || !this.foes.length ? -1 : this.bonds.findIndex(q => !q.done && q.M.every(u => u.hp > 0 && q.got.has(u)) && !(q.d.big && this.save())); },
+  wantBond() { return this.over || !this.foes.length ? -1 : this.bonds.findIndex(q => q.done < this.bondMax() && q.M.every(u => u.hp > 0 && q.got.has(u)) && !(q.d.big && this.save())); },
   // 天穹三誓留给首领：后面还有首领没出场就先不放。有人倒下，或全队生命平均不到一半时，不再等
   save() { return !this.S.endless && this.S.w.slice(this.wave + 1).some(w => w.some(k => G.FOE[k].boss)) && this.H.every(u => u.hp > 0) && this.H.reduce((s, u) => s + u.hp / u.mhp, 0) / this.H.length >= .5; },
   /* 放合击。先报 { t: 'bond', d, M, u, T }，后面跟着 shot、hit、heal 这些，和普通出招一样；最后是 sync。
      u 是攻击最高的成员，伤害和治疗记在他名下 */
   bondNow(i) {
-    const q = this.bonds[i]; if (!q || q.done || this.over) return null; q.done = 1; const { d, M } = q, k = d.sk, u = M.slice().sort((a, b) => b.atk - a.atk)[0], at = u.atk, A = M.reduce((s, x) => s + x.atk, 0) / M.length, F = this.foes, L = () => this.live(this.H); u.atk = A; this.src = 'bond'; this.who = u; for (const x of M) { const s = this.stats[x.id]; s.bond = (s.bond || 0) + 1; }
+    const q = this.bonds[i]; if (!q || q.done >= this.bondMax() || this.over) return null; q.done++; q.got.clear(); const { d, M } = q, k = d.sk, u = M.slice().sort((a, b) => b.atk - a.atk)[0], at = u.atk, A = M.reduce((s, x) => s + x.atk, 0) / M.length, F = this.foes, L = () => this.live(this.H); u.atk = A; this.src = 'bond'; this.who = u; for (const x of M) { const s = this.stats[x.id]; s.bond = (s.bond || 0) + 1; }
     const hp = x => x.hp / x.mhp, T = !k.t ? [] : k.t === 'all' ? F : k.t === 'rear' ? this.row(F, 1) : k.t === 'weak' ? [F.slice().sort((a, b) => hp(a) - hp(b))[0]] : k.t === 'prey' ? [this.focus && this.focus.hp > 0 ? this.focus : F.slice().sort((a, b) => b.hp + b.sh - a.hp - a.sh)[0]] : [];
     this.emit('bond', { d, M, u, T: T.length ? T : k.foe ? F : k.t === 'rand' ? F : L(), foe: !!(k.t || k.foe) });
     if (k.revive && !this.deep('grave')) for (const x of this.H.filter(x => x.hp <= 0)) { x.hp = Math.round(x.mhp * k.revive); x.st = {}; x.cd = [1, 2]; x.en = 0; this.stats[u.id].rev++; this.emit('revive', { u: x, hp: x.hp, sh: 0 }); }

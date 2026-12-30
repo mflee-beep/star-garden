@@ -53,7 +53,7 @@ class Battle {
     for (const u of this.E) if (u.pas && u.pas.ward) u.sh = Math.round(u.mhp * u.pas.ward);   // 符文石像一上场就披着护甲
     // 有首领时把其他敌人错开，别挡在一起
     if (this.E.some(e => e.boss)) { let j = 0; for (const e of this.E) if (!e.boss) { const p = G.SEAT.guard[j++]; [e.x, e.y] = p; } }
-    this.focus = null; this.q = []; this.wr = this.round; this.emit('wave', { n: w });
+    this.focus = null; this.q = []; this.wr = this.round; if (this.bondBack) this.bondBack(); this.emit('wave', { n: w });   // bondBack：无尽试炼每过五波恢复合击
   }
   // 深渊难度的首领多一条机制（G.DEEP）。它还站着、机制里有 k 这一项时返回它
   deep(k) { return this.tier === 3 && this.E ? this.E.find(e => e.dp && e.hp > 0 && e.dp[k]) : null; }

@@ -61,7 +61,7 @@ const BondUI = (() => {
   /* ---------- 角色详情、怎么玩 ---------- */
   const row = (id, x = '') => { const L = Bond.has(id).sort((a, b) => rank(b) - rank(a)); return `<div class="bd-row" data-id="${id}"><span>${ic('bond')}羁绊</span>${L.map(q => { const s = state(q); return `<button class="bd-c bd-r ${s.k === 'on' ? 'bd-on' : ''} ${q.big ? 'bd-vow' : ''}" data-b="${q.id}" style="${tint(q)}" aria-label="羁绊${q.n}，${s.t}"><span class="bd-as">${q.m.filter(k => k !== id).map(k => pic(k, own(k) ? '' : 'bd-dark')).join('')}</span><b>${q.n}</b></button>`; }).join('')}${x}</div>`; };
   const wire = r => { $$('.bd-row .bd-c', r).forEach(b => b.onclick = () => { Snd.play('click'); one(b.dataset.b); }); fill(r); };
-  const help = () => `<section class="w"><h4>羁绊</h4><p>共 ${G.BOND.length} 组。同一组的两三名角色都上场就生效：成员攻击、生命 ${PCT()}，凑齐两组就叠加。组里每人都放过一次大招，就会自动放一次合击，每场每组一次；有人倒下就放不出来。在图鉴里能看全部组合，在队伍页能一键换上。</p></section>`;
+  const help = () => `<section class="w"><h4>羁绊</h4><p>共 ${G.BOND.length} 组。同一组的两三名角色都上场就生效：成员攻击、生命 ${PCT()}，凑齐两组就叠加。组里每人都放过一次大招，就会自动放一次合击；有人倒下就放不出来。普通关卡每组一场最多放两次，第二次要成员再各放一次大招。无尽试炼开场有一次，每打完五波恢复一次，不累积，恢复后成员要再各放一次大招。星图远征每组一场一次。在图鉴里能看全部组合，在队伍页能一键换上。</p></section>`;
   return { bar, page, row, wire, help, dex, one, plan, state, fit };
 })();
 window.BondUI = BondUI;
