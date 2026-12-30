@@ -64,7 +64,7 @@ App.scr.shop = {
   buy(x, n = 1, want) {
     const d = Save.d, L = []; let why = ''; for (let i = 0; i < n; i++) { const o = Shop.buy(d, x.id, want); if (!o.ok) { why = o.why; break; } L.push(o.got); }
     if (!L.length) { if (/背包满/.test(why)) { Snd.play('deny'); const m = App.modal(`<h3>装备背包满了</h3><p class="lt-tip">最多放 ${Gear.FULL} 件。先去分解几件用不上的，再回来买。</p><div class="bt"><button class="btn w" data-x>知道了</button><button class="btn" data-g>去背包</button></div>`, 'lt-md small'); $('[data-g]', m).onclick = () => { m.close(); App.go('team', { tab: 'bag' }); }; } else { Snd.play('deny'); App.toast(why); this.draw(); } return false; }
-    Save.put(); Snd.play('g_gold'); Eco.sync(); this.draw(); this.say('done'); Haul.show(L, x.kind === 'free' ? '领到了' : '买到了'); return true;
+    Save.put(); Snd.play(x.kind === 'free' ? 'claim' : 'coin'); Eco.sync(); this.draw(); this.say('done'); Haul.show(L, x.kind === 'free' ? '领到了' : '买到了'); return true;
   },
   // 确认窗里的付款说明：花多少、付完剩多少
   bill(x, n) { const c = x.cost, k = c.g ? 'g' : 'c', p = c[k] * n, h = Save.d[Eco.K[k][2]]; return `花 ${Eco.one(k, p)}${h >= p ? `<span>买完还剩 ${Eco.one(k, h - p)}</span>` : `<span class="sh-no">还差 ${Eco.one(k, p - h)}</span>`}`; },
@@ -141,7 +141,7 @@ App.scr.trip = {
   /* ---------- 领取、叫回 ---------- */
   claim(ids) {
     const d = Save.d, L = Trip.list(d), P = Trip.places(d), G1 = [], T = []; for (const id of ids) { const q = L.find(q => q && q.id === id), o = q && Trip.claim(d, id); if (!o) continue; G1.push(o); T.push(`<div>${q.h.map(k => this.face(k)).join('')}<p><b>${P[q.th].n}</b>${this.TALE[q.th][1 + Math.floor(Math.random() * 2)].replace(/\{甲\}/g, G.HERO[q.h[0]].n)}</p></div>`); }
-    if (!G1.length) { Snd.play('deny'); this.draw(); return; } Save.put(); Snd.play('g_gold'); Eco.sync(); this.draw(); Haul.show(G1, G1.length > 1 ? `${G1.length} 队都回来了` : '派遣归来', `<div class="tp-ta">${T.join('')}</div>`);
+    if (!G1.length) { Snd.play('deny'); this.draw(); return; } Save.put(); Snd.play('claim'); Eco.sync(); this.draw(); Haul.show(G1, G1.length > 1 ? `${G1.length} 队都回来了` : '派遣归来', `<div class="tp-ta">${T.join('')}</div>`);
   },
   back(id) {
     const q = Trip.list(Save.d).find(q => q && q.id === id); if (!q) return this.draw(); Snd.play('click'); const m = App.modal(`<h3>现在叫他们回来？</h3><p class="lt-need">提前叫回没有任何奖励。</p><p class="lt-tip">再等 <b class="tp-lf">${hms(q.left)}</b> 就能带着奖励回来。</p><div class="bt"><button class="btn w" data-y>叫回，不要奖励</button><button class="btn" data-x>继续等</button></div>`, 'lt-md small');
