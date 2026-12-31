@@ -81,9 +81,9 @@ const Save = {
     } catch (e) { this.cloud = null; }
   },
   // 换到另一个存档位：先把现在这份存好，再重新打开页面，两份进度不会混在一起
-  async swap(n) { if (n === this.slot) return; this.put(); clearTimeout(this.tm); await Promise.race([this.push(), sleep(3)]); try { localStorage.setItem('star-garden-slot', n); } catch (e) { return App.toast('这个浏览器不能保存，换不了存档'); } location.reload(); },
+  async swap(n) { if (n === this.slot) return; Back.on = 0; this.put(); clearTimeout(this.tm); await Promise.race([this.push(), sleep(3)]); try { localStorage.setItem('star-garden-slot', n); } catch (e) { Back.on = 1; Back.sync(); return App.toast('这个浏览器不能保存，换不了存档'); } Back.reload(); },
   // 存档 2 重新开始。云端那份也要盖掉，盖好了再重新打开页面
-  async wipe() { if (this.slot !== 2) return; const d = this.fresh(); d.rz = Date.now(); d.mus = this.d.mus; d.sfx = this.d.sfx; d.vo = this.d.vo; this.d = this.fix(d); this.put(); clearTimeout(this.tm); await Promise.race([this.push(), sleep(4)]); location.reload(); },
+  async wipe() { if (this.slot !== 2) return; Back.on = 0; const d = this.fresh(); d.rz = Date.now(); d.mus = this.d.mus; d.sfx = this.d.sfx; d.vo = this.d.vo; this.d = this.fix(d); this.put(); clearTimeout(this.tm); await Promise.race([this.push(), sleep(4)]); Back.reload(); },
   // 存到账号。存成了返回 true。拿到分享链接的外人没有写入权限，连着三次存不进去就不再试，进度照样留在他自己的浏览器里
   async push() { if (!this.cloud) return false; if (this.busy) { this.more = 1; return true; } this.busy = 1; let ok = false; try { if (await this.pull(this.cloud)) { const t = this.d.t || Date.now(); await this.cloud.set({ json: JSON.stringify(this.d), t }); this.seen = t; ok = true; } } catch (e) { } this.busy = 0; this.miss = ok ? 0 : (this.miss || 0) + 1; if (this.miss >= 3) this.cloud = null; if (this.more) { this.more = 0; this.push(); } return ok; },
 };
@@ -148,6 +148,8 @@ const Back = {
   deep() { const c = App.cur; return (!c || c === 'home' ? 0 : c === 'fight' ? 3 : c === 'map' && Trail.on ? 2 : 1) + this.tops().length + ($('#over .pull:not(.bye)') ? 1 : 0); },
   boot() { this.d = history.state && history.state.sg || 0; this.d0 = this.d; addEventListener('popstate', e => { const n = e.state && e.state.sg || 0; this.d = n; if (this.skip) { this.skip = 0; return; } if (n - this.d0 < this.deep()) this.step(); this.sync(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !e.repeat && !App.moving && !Guide.block() && this.shut()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); },
   sync() { clearTimeout(this.tm); this.tm = setTimeout(() => { if (!this.on || App.moving) return; try { const n = this.d0 + this.deep(); if (this.d < this.d0) this.d0 = this.d; while (this.d < n) history.pushState({ sg: ++this.d }, ''); if (this.d > n) { this.skip = 1; clearTimeout(this.ts); this.ts = setTimeout(() => { this.skip = 0; }, 900); history.go(n - this.d); } } catch (e) { this.on = 0; } }, 150); },
+  // 重新打开页面：先把弹窗垫的几格收掉，收好了再重新打开。直接重新打开的话，关弹窗后的那次后退会把它取消，画面停在「载入中」。等存档写好的时候 on 先设成 0，免得中途又后退
+  reload() { this.on = 0; clearTimeout(this.tm); let k = 0; const go = () => { if (!k++) location.reload(); }, n = this.d - this.d0; if (n <= 0) return go(); this.skip = 1; clearTimeout(this.ts); addEventListener('popstate', () => setTimeout(go, 30), { once: true }); setTimeout(go, 800); try { history.go(-n); } catch (e) { go(); } },
   // 关掉最上面的弹窗，关了返回 true。战斗结算不能直接关，等于点「返回关卡」
   shut() { const L = this.tops(), m = L[L.length - 1]; if (!m) return false; if (m.lock) { const b = $('[data-b=map]', m); if (b) b.click(); } else { Snd.play('click'); m.close(); } return true; },
   // 退一步
