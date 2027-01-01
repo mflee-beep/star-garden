@@ -1,8 +1,11 @@
 /* 瑾虹的战斗小人（Spine 4.3）：骨骼动作、物理头发和裙摆、武器拖尾、残影、专属特效和招式编排。
-   动作数据、贴图和特效图在 pack/knight.js。站位和受伤规则仍然由 fight.js 管 */
+   动作数据、贴图和特效图在 pack/knight.js。站位和受伤规则仍然由 fight.js 管。
+   骨架有正面、侧面、背面，会真的转身；动作和打包在 瑾虹_转身斩样板（见那里的 说明.md） */
 const Knight = (() => {
   'use strict';
   const S = Stage, UH = 1600, VX = 1560, V0 = 560, V1 = 2480, CO = ['#ff8ac8', '#ffcf5a', '#8dffb0', '#62d8ff', '#a98aff', '#ff9ee8'], RGB = CO.map(S.rgb), TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a);
+  // 整个人移动时，头发和衣摆被带起来多少。裙摆（t 前襟、f 前片、r 后片、c 后摆）只带一点点，冲刺、跳回来时不会整片掀开
+  const PK = { h: .5, d: .5, t: .01, f: .01, r: .02, c: .02 };
   let sd = null, marks = null, loading = null, atlas = null;
   // 骨架只解析一次，和看板娘共用同一个 Spine 渲染器
   const load = () => loading || (loading = (async () => {
@@ -14,7 +17,8 @@ const Knight = (() => {
   })());
   class Actor extends S.Actor {
     constructor(o) {
-      super({ ...o, tex: '_atlas' }); const px = this.px2 = this.want(); this.kn = 1; this.asp = .92; this.w = this.h * this.asp; this.sk = new spine.Skeleton(sd); this.sk.setupPose(); const md = new spine.AnimationStateData(sd); md.defaultMix = .09; this.st = new spine.AnimationState(md); this.sb = this.sk.findBone('sword'); this.hb = this.sk.findBone('shield'); this.fb = this.target(px); this.gh = []; this.gt = []; this.gi = 0; this.fl = 4 + Math.random() * 4; this.nm = ''; this.play('idle', { mix: 0 }); for (let i = 0; i < 30; i++) this.step(1 / 60);
+      super({ ...o, tex: '_atlas' }); const px = this.px2 = this.want(); this.kn = 1; this.asp = .92; this.w = this.h * this.asp; this.sk = new spine.Skeleton(sd); this.sk.setupPose(); const md = new spine.AnimationStateData(sd); md.defaultMix = .09; this.st = new spine.AnimationState(md); this.sb = this.sk.findBone('sword'); this.hb = this.sk.findBone('shield'); this.fb = this.target(px); this.gh = []; this.gt = []; this.gi = 0; this.fl = 4 + Math.random() * 4; this.nm = ''; const L = S.Life.init(this), at = (n, k) => { const q = this.sk.findSlot(n); return [q, this.sk.getAttachment(q.data.index, k)]; }; L.hip = null;   // 脚钉在地上，重心由动作自己晃
+      this.ey = [['eyeR', 'F', 'F_closed'], ['eyeL', 'F'], ['mouth', 'F']].map(([n, o, c]) => [at(n, o)[0], at(n, o)[1], c ? at(n, c)[1] : null]); this.bk = { n: .6 + Math.random() * 3, o: 0, d: 0 }; this.play('idle', { mix: 0 }); for (let i = 0; i < 30; i++) this.step(1 / 60);
     }
     target(px) { const g = S.gl, t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, px, px, 0, g.RGBA, g.UNSIGNED_BYTE, null); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); g.bindFramebuffer(g.FRAMEBUFFER, null); return { t, f, px }; }
     want() { return S.dollpx(this.h, (V0 + V1) / UH); }
@@ -22,15 +26,22 @@ const Knight = (() => {
     refit() { this.cvh = S.cv.height + this.h * 1e-5; const n = this.want(); if (Math.abs(n - this.fb.px) > this.fb.px * .12) { const g = S.gl; g.deleteTexture(this.fb.t); g.deleteFramebuffer(this.fb.f); this.fb = this.target(n); } }
     free() { const g = S.gl; for (const q of [this.fb, ...this.gt]) { g.deleteTexture(q.t); g.deleteFramebuffer(q.f); } this.gt = []; if (this.tr) this.tr.on = 0; }
     // 播放一个动作；不循环的动作放完自动回到待机
-    play(n, o = {}) { const loop = o.loop ?? /^(idle|dash|cover|dive)$/.test(n), e = this.st.setAnimation(0, n, loop); e.mixDuration = o.mix ?? .08; if (o.rate) e.timeScale = o.rate; if (o.at) e.trackTime = o.at; this.nm = n; this.m = marks[n]; if (!loop && !o.hold) { const x = this.st.addAnimation(0, o.next || 'idle', true, 0); x.mixDuration = .16; } return this.m; }
+    play(n, o = {}) { const loop = o.loop ?? /^(idle|dash|cover|dive)$/.test(n), e = this.st.setAnimation(0, n, loop); e.mixDuration = o.mix ?? .08; if (o.rate) e.timeScale = o.rate; if (o.at) e.trackTime = o.at; this.nm = n; this.m = marks[n]; if (!loop && !o.hold) { if (marks[n + '_out'] && !o.next) this.st.addAnimation(0, n + '_out', false, 0).mixDuration = .06; const x = this.st.addAnimation(0, o.next || 'idle', true, 0); x.mixDuration = .16; } /* _out：先把剑转回反手，再回待机 */ return this.m; }
     get k() { return this.h / UH; }
     at(x, y) { return [this.x + this.ox + x * this.k * this.face, this.y + this.dy - this.oy - y * this.k]; }
     // 剑身上的一点：0 是护手，1 是剑尖
     blade(q) { const b = this.sb.appliedPose, L = 130 + q * 690; return this.at(b.worldX + b.a * L, b.worldY + b.c * L); }
     shieldAt() { const b = this.hb.appliedPose; return this.at(b.worldX, b.worldY); }
+    // 待机时随机眨眼，间隔有长有短，偶尔连眨两下
+    blink(dt) { const b = this.bk; if (b.o > 0) { if ((b.o -= dt) <= 0) b.n = b.d ? .13 : 1.3 - Math.log(1 - Math.random() * .95) * 1.7; } else if ((b.n -= dt) < 0) { b.o = .08 + Math.random() * .05; b.d = b.d ? 0 : Math.random() < .22 ? 1 : 0; } for (const [q, a, c] of this.ey) q.pose.attachment = b.o > 0 ? c : a; }
+    // 转剑时带一道淡淡的光；剑转到身后时，光也画在身后
+    gleam(e) {
+      const n = e && e.animation.name, m = n && marks[n], t = e ? e.trackTime : 0, tw = m && m.tw && m.tw.some(([p, q]) => t > p + .01 && t < q); if (tw && !this.tr) { this.trail(1, { l: .15, a: .42 }); this.tr.tw = 1; } else if (!tw && this.tr && this.tr.tw) this.trail(0);
+      const q = this.tr; if (!q || !q.on) return; const z = m && m.z ? m.z[Math.min(m.z.length - 1, Math.round(t * 60))] > -.12 ? 1 : 0 : 1; if (z !== q.z) { const { l, a, k, lh, tw } = q; this.trail(1, { l, a, k, z }); this.tr.lh = lh; this.tr.tw = tw; }
+    }
     step(dt) {
       const X = this.x + this.ox, Y = this.y + this.dy - this.oy, s = this.sk; if (this.qx == null) { this.qx = X; this.qy = Y; } let dx = (X - this.qx) / this.k, dy = -(Y - this.qy) / this.k; this.qx = X; this.qy = Y; if (Math.abs(dx) > 900 || Math.abs(dy) > 900) dx = dy = 0;
-      this.st.update(dt); s.setupPoseBones(); this.st.apply(s); S.Life.step(this, dt); s.physicsTranslate(dx, dy); s.update(dt); s.updateWorldTransform(spine.Physics.update);
+      this.st.update(dt); s.setupPoseBones(); this.st.apply(s); S.Life.step(this, dt); const te = this.st.tracks[0]; if (te && te.animation.name === 'idle' && !this.dying && !this.u.st?.stun) this.blink(dt); this.gleam(te); for (const c of s.physics) { const k = PK[c.data.name[5]] || .6; c.translate(dx * k, dy * k); } s.update(dt); s.updateWorldTransform(spine.Physics.update);
       if (this.tr && this.tr.on) {   // 挥得快时两步之间差几十度，按角度补点，拖尾才是圆弧
         const b = this.sb.appliedPose, h = this.at(b.worldX, b.worldY), an = Math.atan2(-b.c, b.a * (this.face < 0 ? -1 : 1)), L0 = 210 * this.k, L1 = 850 * this.k, q = this.tr, l = q.lh; let da = l ? an - l[2] : 0; da = Math.atan2(Math.sin(da), Math.cos(da)); const n = l ? Math.max(1, Math.ceil(Math.abs(da) / .1)) : 1;
         for (let i = 1; i <= n; i++) { const f = i / n, x = l ? l[0] + (h[0] - l[0]) * f : h[0], y = l ? l[1] + (h[1] - l[1]) * f : h[1], g = l ? l[2] + da * f : an, c = Math.cos(g), s2 = Math.sin(g); q.p.push({ x0: x + c * L0, y0: y + s2 * L0, x1: x + c * L1, y1: y + s2 * L1, t: dt * (1 - f) }); } q.lh = [h[0], h[1], an]; }
@@ -103,7 +114,7 @@ Knight.moves = api => {
       const t = T[0], s = dir(a); await rush(a, t); const m = a.play('atk', { mix: .04 }), c = mid(t), H = m.hit; cuts(a, m); a.hx = a.ox;
       await wait(H[0]); Snd.play('swing', { vol: .6 }); wave(c.x - 20 * s, c.y, 330, .5, { vr: 5, sy: .8 }); tick(t, .7); S.stop(.035); S.shake(5); glitter(c.x, c.y, 7, 420); shards(c.x, c.y, 4, 460, { z: .7 });
       await wait(H[1] - H[0]); Snd.play('swing', { vol: .6, rate: 1.12 }); wave(c.x - 10 * s, c.y, 360, -.7, { vr: -5, sy: -.8 }); tick(t, .9); S.stop(.035); S.shake(6); glitter(c.x, c.y, 7, 420);
-      await wait(Math.max(0, m.turn - H[1])); a.ghost(.3); await K.tween(a, { face: -1 }, .06, E.in2); a.ghost(.3); await K.tween(a, { face: 1 }, .07, E.out); await wait(Math.max(0, H[2] - m.turn - .13)); Snd.play('swing_big', { vol: .65 }); wave(c.x, c.y - 6, 560, .06, { l: .36, sy: .62, vx: 260 * s }); boom(c.x, c.y, .72, { gy: t.y }); S.stop(.085); S.shake(17); snap(1.06); on.forEach(f => f()); await wait(.32);
+      await wait(H[2] - H[1]); Snd.play('swing_big', { vol: .65 }); wave(c.x, c.y - 6, 560, .06, { l: .36, sy: .62, vx: 260 * s }); boom(c.x, c.y, .72, { gy: t.y }); S.stop(.085); S.shake(17); snap(1.06); on.forEach(f => f()); await wait(.32);
     },
     // 守护誓约：举盾、砸地，法阵铺开，水晶壁在每名队友身前升起
     async guard(a, T, on) {
