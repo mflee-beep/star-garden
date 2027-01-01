@@ -51,8 +51,8 @@ async function Detail(id, after, o = {}) {
     if (bk) bk.onclick = () => { if (!Grow.through(d, hid)) return; used = 1; Save.put(); Snd.play('break'); App.toast(`${h.n}突破成功，等级上限 ${Grow.cap(d, hid)}`); again(); const b = $('.gr-br', inf); if (b) b.classList.add('gr-pop'); };
     $$('[data-u]', inf).forEach(b => b.onclick = () => { const r = Grow.raise(d, hid, +b.dataset.u); if (!r) { Snd.play('deny'); return; } used = 1; Save.put(); Snd.play('buff', { vol: .8 }); const y = inf.scrollTop; paint(hid); inf.scrollTop = y; inf.classList.add('still'); $('.lvb', inf).classList.add('pop'); });
   };
-  // 立绘下方的一句话：满级的说满级或日常，其他的说初见或日常
-  const voice = hid => { const L = G.SAY[hid]; Voice.stop(); if (!L) return; const q = el('<q class="vb-dt"></q>'), k = Math.random() < .5 ? 7 : d.own[hid] && Grow.lv(d, hid) >= G.LV.max ? 6 : 0; q.textContent = L[k]; picBox.appendChild(q); Voice.say(hid, Voice.AT[k]); };
+  // 打开、换人时说一句，只出声、不显示字（用户 2027-01-01 定的）：满级的说满级或日常，其他的说初见或日常；没配音的安静
+  const voice = hid => { Voice.stop(); Voice.say(hid, Voice.AT[Math.random() < .5 ? 7 : d.own[hid] && Grow.lv(d, hid) >= G.LV.max ? 6 : 0]); };
   // 原地切换到上一个（-1）或下一个（1）角色：等新素材解码完再替换内容，不关弹窗、不闪黑，连点时只落最后一次
   const go = async dir => {
     if (closed || !m.isConnected || list.length <= 1) return;

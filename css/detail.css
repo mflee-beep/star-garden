@@ -49,8 +49,6 @@
 /* 特写里的浮雕名字；幻彩那条渐变字的样式别盖到星星上 */
 .sp .tx b.im{background:var(--n) 0 50%/contain no-repeat!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:transparent!important;text-shadow:none;height:172px;margin:10px 0 12px -12px;filter:drop-shadow(0 8px 22px #0009)!important}.r-prism .tx .stars b{background:#ffc93a;-webkit-background-clip:border-box;background-clip:border-box;filter:none}
 .sp.scn img.nc{-webkit-mask:linear-gradient(90deg,#0000,#000 13%,#000 87%,#0000);mask:linear-gradient(90deg,#0000,#000 13%,#000 87%,#0000)}
-/* 立绘下方的一句话 */
-.dtm .pic .vb-dt{position:absolute;left:9%;right:9%;bottom:calc(15.5% + 62px);z-index:6;padding:.6em 1em;border-radius:12px;quotes:"「" "」";text-align:center;font-size:1.02em;font-weight:700;line-height:1.5;color:#fff6df;background:linear-gradient(90deg,#0c123800,#0c1238d9 14% 86%,#0c123800);text-shadow:0 2px 6px #060a28;text-wrap:balance;pointer-events:none;animation:fd .5s .5s backwards}
 /* 手机端放大角色详情页标签、经验文字与升级按钮 */
 .phone .dtm .inf h5 small{font-size:.88em}
 .phone .dtm .inf li p{line-height:1.65}
