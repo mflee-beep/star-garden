@@ -36,7 +36,7 @@ async function Detail(id, after, o = {}) {
   const h0 = G.HERO[id], d = Save.d, pg = App.scr[App.cur], raw = pg && pg.seq ? pg.seq() : [], list = raw.includes(id) ? raw : cx || !d.own[id] ? ORDER() : ORDER().filter(k => d.own[k]);   // 上一个、下一个：队伍页只在已拥有的里面换，图鉴里换全部
   const m = await DV.open({ id, r: h0.r, el: h0.el, n: h0.n, src: Pack.url('p_' + id) || Pack.url('c_' + id), h: h0, next: 1, dim: !d.own[id] }, tok);
   if (!m) return;
-  const root = $('.dt', m), inf = $('.inf', m), bgBox = $('.d-bg', root), picBox = $('.pic', root), nxt = $('.nx-next', root), prv = $('.nx-prev', root);
+  const root = $('.dt', m), inf = $('.inf', m), bgBox = $('.d-bg', root), picBox = $('.pic', root), nxt = $('.nx-next', root), prv = $('.nx-prev', root); Idle.on(picBox, id, 1);
   let cur = id, step = 0, used = 0, closed = 0;
   Bag.need().then(() => { if (!closed && m.isConnected && inf.dataset.tab === 'gear') paint(cur); });
   const paint = hid => {
@@ -72,7 +72,7 @@ async function Detail(id, after, o = {}) {
     root.style.setProperty('--dp', `url('${Pack.url('dp_' + h.r)}')`);
     const oldFx = $('.d-fx', bgBox); if (oldFx) oldFx.remove();
     const fx = DV.drift(hid); if (fx) bgBox.insertAdjacentHTML('beforeend', fx);
-    picBox.innerHTML = DV.card(h.r, hid, h.n, src, h);
+    Idle.stop(); picBox.innerHTML = DV.card(h.r, hid, h.n, src, h); Idle.on(picBox, hid);
     CardArt.grow(m); voice(hid);
     inf.classList.add('still');
     paint(hid);
@@ -89,7 +89,7 @@ async function Detail(id, after, o = {}) {
     go(dir);
   };
   addEventListener('keydown', onKey);
-  paint(id); DV.fit(inf); m.onclose = () => { if (closed) return; closed = 1; Voice.stop(); removeEventListener('keydown', onKey); if (used && after) after(); }; return m;
+  paint(id); DV.fit(inf); m.onclose = () => { if (closed) return; closed = 1; Voice.stop(); Idle.off(); removeEventListener('keydown', onKey); if (used && after) after(); }; return m;
 }
 /* 怪物详情：数值按图鉴原始值显示，写明被哪些属性克制、在哪些关卡出现 */
 async function FoeDetail(id) {
