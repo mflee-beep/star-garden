@@ -63,7 +63,7 @@
         const t = T[0], s = dir(A), z = 1 + heat(A) * .03, one = A.alt = !A.alt; await rush(A, t); const m = A.play(one ? 'atk' : 'atk2', { mix: .04 }), c = mid(t), H = m.hit, B = ['handN', 'handF']; cuts(A, m, one ? [['handN'], ['handF'], B] : [['handF'], ['handN'], B]);
         await wait(H[0]); Snd.play('swing', { vol: .6 }); one ? rake(c.x - 16 * s, c.y, 330 * z, 0) : rake(c.x - 10 * s, c.y, 300 * z, .1, { c: 'ly_claw2', vx: 260 * s }); tick(t, .7, [1, .6, .45]); S.stop(.036); S.shake(7); embers(c.x, c.y, 8, 380); scales(c.x, c.y, 3, 420, { z: .8 });
         await wait(H[1] - H[0]); Snd.play('swing', { vol: .6, rate: 1.12 }); rake(c.x - 10 * s, c.y - 10, 370 * z, -Math.PI / 2); tick(t, .9, [1, .6, .45]); S.stop(.036); S.shake(8); embers(c.x, c.y, 8, 420, { up: 120 }); scales(c.x, c.y, 3, 460, { z: .8, up: 160 });
-        if (one) { await wait(Math.max(0, m.turn - H[1])); A.ghost(.3, '#ff4a30', .5); await K.tween(A, { face: -s }, .06, E.in2); A.ghost(.3, '#ff4a30', .5); await K.tween(A, { face: s }, .07, E.out); await wait(Math.max(0, H[2] - m.turn - .13)); } else await wait(H[2] - H[1]);
+        await wait(H[2] - H[1]);
         Snd.play('swing_big', { vol: .7 }); Snd.play('hit_big', { vol: .5 }); Snd.play('fire', { vol: .4, rate: 1.1 }); rake(c.x - 6 * s, c.y - 6, 560 * z, 0, { l: .42 }); rake(c.x - 6 * s, c.y - 6, 560 * z, 0, { f: -1, l: .42, dl: .035 }); hitf(c.x, c.y, .92 * z, { gy: t.y, dx: 200 * s }); spike(t.x + 56 * s, t.y - 8, 170 * z, .62); S.stop(.09); S.shake(20); snap(1.07); on.forEach(f => f()); await wait(.34);
       },
       // 裂鳞连爪：三道快爪把鳞甲撕开，后撤压低，爪上聚满龙炎，扑上去连着巨爪幻影一起撕碎
